@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import ShareLinks from "@/components/ui/ShareLinks";
+import SeriesForm, { type SeriesInitial } from "./SeriesForm";
 
 // Pause, resume or end one series, and share its link.
-export default function SeriesControls({ id, slug, name, status }: { id: string; slug: string; name: string; status: string }) {
+export default function SeriesControls({ id, slug, name, status, initial, maxSlots, maxDays }: { id: string; slug: string; name: string; status: string; initial: SeriesInitial; maxSlots: number | null; maxDays: number | null }) {
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   async function act(action: "pause" | "resume" | "end") {
     if (action === "end" && !confirm("End this series? No new sessions will be made, and upcoming sessions nobody joined are cancelled. Sessions that have players stay until you cancel them.")) return;
@@ -25,12 +27,14 @@ export default function SeriesControls({ id, slug, name, status }: { id: string;
   return (
     <div className="mt-3">
       <div className="flex flex-wrap gap-2 items-center">
+        {status !== "ended" && <button disabled={busy} className={btn} onClick={() => setEditing((e) => !e)}>{editing ? "Close editor" : "Edit"}</button>}
         {status === "active" && <button disabled={busy} className={btn} onClick={() => act("pause")}>Pause</button>}
         {status === "paused" && <button disabled={busy} className={btn} onClick={() => act("resume")}>Resume</button>}
         {status !== "ended" && <button disabled={busy} className={`${btn} text-bk-live`} onClick={() => act("end")}>End series</button>}
       </div>
       {status !== "ended" && <ShareLinks path={`/s/${slug}`} title={`${name}: join the next scrim`} className="mt-3" />}
       {msg && <p className="font-sans text-[12px] text-bk-body mt-2" role="status">{msg}</p>}
+      {editing && <div className="mt-4"><SeriesForm maxSlots={maxSlots} maxDays={maxDays} edit={{ id, initial }} /></div>}
     </div>
   );
 }

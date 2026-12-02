@@ -1167,7 +1167,7 @@ model Tournament {
 
   @@index([audienceScope])
   @@unique([seriesId, sessionNo])
-  @@index([seriesId, startAt])
+  @@unique([seriesId, startAt])
   @@index([venueType])
   @@index([country])
 }
@@ -1448,6 +1448,9 @@ model Registration {
   // What was actually paid for this session when it differs from the list price (a discounted booking).
   // Refunds and disputes use it. Null = the event's entry fee.
   paidAmount     Decimal? @db.Decimal(14, 2)
+  // The payer's answer once the organizer marks a refund as sent: did the money arrive?
+  refundReceivedAt    DateTime?
+  refundNotReceivedAt DateTime?
 
   // Results/standings — set by the organizer once a tournament has matches
   // to report. Nullable: most registrations never get a placement (only
@@ -3399,6 +3402,12 @@ model ScrimSeries {
   skipDates           String[] // "2026-12-25": days with no session
   // Discounts for booking many sessions at once: [{ minSessions: 10, percentOff: 10 }, ...]. Paid series only.
   discountTiers       Json?
+  // A cash prize for every session: the pool and how it is split by finishing place ([{from,to,amount}]).
+  prizePoolAmount     Decimal?          @db.Decimal(14, 2)
+  prizePoolCurrency   String?
+  prizeTiers          Json?
+  // Structured rules ([{title,description,action,penaltyPoints,suggestedRuleId}]). Older series used rulesText.
+  rules               Json?
   status              ScrimSeriesStatus @default(active)
   lastError           String? // why the last automatic generation stopped, if it did
   lastGeneratedAt     DateTime?

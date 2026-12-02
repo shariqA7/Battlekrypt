@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Panel } from "@/components/ui/Panel";
 import { formatMoney } from "@/lib/money";
 
-interface Item { id: string; refundStatus: string; amount: number | null; entry: string; payer: string; email: string | null; phone: string | null; reference: string | null }
+interface Item { id: string; refundStatus: string; receipt: "received" | "not_received" | null; amount: number | null; entry: string; payer: string; email: string | null; phone: string | null; reference: string | null }
 
 // Refunds for a cancelled series session. One line per entry, owed to whoever PAID (a team's captain, a
 // club owner or any member): a team is never refunded player by player. Mark each one when you've sent the
@@ -45,7 +45,11 @@ export default function SeriesRefunds({ items, waiting, currency }: { items: Ite
             </div>
             {r.refundStatus === "owed"
               ? <button disabled={busy === r.id} onClick={() => markRefunded(r.id)} className="bg-white text-bk-bg font-sans font-bold text-[11px] uppercase tracking-[0.8px] px-4 h-[34px] disabled:opacity-50">Mark refunded</button>
-              : <span className="font-sans text-[12px] text-bk-gold-light">{r.refundStatus === "refunded" ? "Refunded ✓" : r.refundStatus}</span>}
+              : <span className={`font-sans text-[12px] ${r.receipt === "not_received" ? "text-bk-live" : "text-bk-gold-light"}`}>
+                  {r.refundStatus === "refunded"
+                    ? r.receipt === "received" ? "Refunded ✓ player confirmed" : r.receipt === "not_received" ? "Player says it hasn't arrived. Please check" : "Refunded ✓ waiting for the player to confirm"
+                    : r.refundStatus}
+                </span>}
           </li>
         ))}
       </ul>

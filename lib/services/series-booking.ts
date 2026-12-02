@@ -451,7 +451,7 @@ export async function listRefundsOwed(userId: string, tournamentId: string) {
   const regs = await prisma.registration.findMany({
     where: { tournamentId, choiceStatus: "refund" },
     orderBy: { withdrawnAt: "asc" },
-    select: { id: true, refundStatus: true, paidAmount: true, paymentReference: true, payerUserId: true, player: { select: { userId: true, firstName: true, lastName: true } }, teamEntry: { select: { name: true } } },
+    select: { id: true, refundStatus: true, refundReceivedAt: true, refundNotReceivedAt: true, paidAmount: true, paymentReference: true, payerUserId: true, player: { select: { userId: true, firstName: true, lastName: true } }, teamEntry: { select: { name: true } } },
   });
   const ids = regs.map((r) => r.payerUserId ?? r.player?.userId).filter((x): x is string => !!x);
   const users = await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, displayName: true, email: true, phone: true } });
@@ -464,6 +464,7 @@ export async function listRefundsOwed(userId: string, tournamentId: string) {
       const u = by.get(r.payerUserId ?? r.player?.userId ?? "");
       return {
         id: r.id, refundStatus: r.refundStatus as string, amount: entryAmount(r, t),
+        receipt: r.refundReceivedAt ? "received" : r.refundNotReceivedAt ? "not_received" : (null as "received" | "not_received" | null),
         entry: r.teamEntry?.name ?? (r.player ? `${r.player.firstName} ${r.player.lastName}` : "Player"),
         payer: u?.displayName ?? "", email: u?.email ?? null, phone: u?.phone ?? null, reference: r.paymentReference,
       };

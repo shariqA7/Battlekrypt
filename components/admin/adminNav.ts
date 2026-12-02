@@ -6,7 +6,7 @@
 export type AdminIconName =
   | "dashboard" | "approvals" | "users" | "institutions" | "idPhotos" | "currencies"
   | "organizations" | "clubs" | "plans" | "featured" | "changeRequests"
-  | "organizerTrust" | "donations" | "giveaways" | "feedback" | "ads" | "deposits" | "payments" | "traffic" | "settings"
+  | "organizerTrust" | "donations" | "giveaways" | "feedback" | "ads" | "series" | "deposits" | "payments" | "traffic" | "settings"
   // Dashboard stat cards
   | "teams" | "tournaments" | "registrations" | "bans" | "sessions"
   // Sub tabs
@@ -68,6 +68,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { href: "/admin/featured", label: "Featured", icon: "featured" },
       { href: "/admin/games", label: "Games", icon: "games" },
       { href: "/admin/giveaways", label: "Giveaways", icon: "giveaways", badgeKeys: ["giveaways"] },
+      { href: "/admin/series", label: "Scrim series", icon: "series" },
       { href: "/admin/ads", label: "Ads", icon: "ads" },
       { href: "/admin/feedback", label: "Feedback", icon: "feedback", badgeKeys: ["feedback"] },
       { href: "/admin/traffic", label: "Traffic", icon: "traffic" },

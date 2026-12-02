@@ -2,6 +2,9 @@
 // plan, the schedule (which days and times), and turning that schedule into real session times in
 // the organizer's own time zone. Shared by the form, the API, the daily generator and the tests.
 import { isSupportedCurrency } from "@/lib/money";
+import { checkPrizeBreakdown } from "@/lib/prize-awards";
+import { parsePrizeTiers, type PrizeTierInput } from "@/lib/prize-tier-rules";
+import { parseRuleList, type ParsedRule } from "@/lib/rules";
 
 export const SERIES_HORIZON_DAYS = 14; // sessions are created this far ahead
 export const MAX_SLOTS_HARD = 8; // never more than this many sessions in one day
@@ -109,13 +112,15 @@ export type SeriesInput = {
   mode: "solo" | "duo" | "squad"; maxTeamSize: number; maxTeams: number; playersPerRoom: number | null;
   entryType: "free" | "paid"; entryFeeAmount: number | null; entryFeeCurrency: string | null; paymentInstructions: string | null;
   rulesText: string | null; country: string | null; discountTiers: DiscountTier[];
+  prizePoolAmount: number | null; prizePoolCurrency: string | null; prizeTiers: PrizeTierInput[]; rules: ParsedRule[];
 } & Schedule;
 
 type Res = { ok: true; value: SeriesInput } | { ok: false; message: string };
 const str = (v: unknown, min: number, max: number) => { const t = typeof v === "string" ? v.trim() : ""; return t.length >= min && t.length <= max ? t : null; };
 const optStr = (v: unknown, max: number) => { const t = typeof v === "string" ? v.trim() : ""; return t ? (t.length <= max ? t : null) : ""; };
 
-export function validateSeries(raw: Record<string, unknown>, limits: SeriesLimits, activeCount: number, now = new Date()): Res {
+/** `editing`: the series already exists, so its start date may be in the past. */
+export function validateSeries(raw: Record<string, unknown>, limits: SeriesLimits, activeCount: number, now = new Date(), opts: { editing?: boolean } = {}): Res {
   const fail = (message: string): Res => ({ ok: false, message });
   if (limits.maxScrimSeries === 0) return fail("Your plan doesn't include recurring scrim series. Upgrade your plan to use them.");
   if (limits.maxScrimSeries !== null && activeCount >= limits.maxScrimSeries) {
@@ -163,7 +168,7 @@ export function validateSeries(raw: Record<string, unknown>, limits: SeriesLimit
   }
   if (!isValidDateStr(raw.startDate)) return fail("Choose a start date.");
   const startDate = raw.startDate;
-  if (startDate < dateInZone(now, timezone)) return fail("The start date can't be in the past.");
+  if (!opts.editing && startDate < dateInZone(now, timezone)) return fail("The start date can't be in the past.");
   const endDate = raw.endDate === undefined || raw.endDate === null || raw.endDate === "" ? null : raw.endDate;
   if (endDate !== null && !isValidDateStr(endDate)) return fail("The end date isn't a valid date.");
   if (endDate !== null && endDate < startDate) return fail("The end date must be on or after the start date.");
@@ -184,12 +189,35 @@ export function validateSeries(raw: Record<string, unknown>, limits: SeriesLimit
   if (!tiers.ok) return fail(tiers.message);
   if (tiers.value.length > 0 && entryType !== "paid") return fail("Discounts only apply to paid series.");
 
+  // A cash prize for every session: the pool must be split completely by finishing place.
+  let prizePoolAmount: number | null = null, prizePoolCurrency: string | null = null, prizeTiers: PrizeTierInput[] = [];
+  const rawPool = raw.prizePoolAmount;
+  if (rawPool !== undefined && rawPool !== null && rawPool !== "" && Number(rawPool) !== 0) {
+    const n = Number(rawPool);
+    if (!Number.isFinite(n) || n <= 0 || n > 1e9) return fail("The prize pool isn't a valid amount.");
+    if (!isSupportedCurrency(raw.prizePoolCurrency)) return fail("Choose the currency of the prize pool.");
+    const t = parsePrizeTiers(raw.prizeTiers);
+    if (!t.ok) return fail(t.message);
+    const pool = Math.round(n * 100) / 100;
+    const split = checkPrizeBreakdown({ pool, tiers: t.tiers, awards: [] });
+    if (split) return fail(split);
+    prizePoolAmount = pool; prizePoolCurrency = raw.prizePoolCurrency as string; prizeTiers = t.tiers;
+  } else if (Array.isArray(raw.prizeTiers) && raw.prizeTiers.length > 0) {
+    return fail("Set a prize pool before assigning prizes.");
+  }
+
+  // Rules: structured (title, text, what happens when broken). Older series gave one rule per line as text.
+  const structured = Array.isArray(raw.rules);
+  const parsedRules = parseRuleList(structured ? raw.rules : (rulesText ?? "").split(/\r?\n/).filter((l) => l.trim()));
+  if (!parsedRules.ok) return fail(parsedRules.message);
+
   const country = typeof raw.country === "string" && raw.country.trim() ? raw.country.trim().toUpperCase().slice(0, 2) : null;
   return {
     ok: true,
     value: {
       name, description: description || null, bannerUrl, gameId, mode, maxTeamSize, maxTeams, playersPerRoom: ppr,
-      entryType, entryFeeAmount, entryFeeCurrency, paymentInstructions: paymentInstructions || null, rulesText: rulesText || null, country, discountTiers: tiers.value,
+      entryType, entryFeeAmount, entryFeeCurrency, paymentInstructions: paymentInstructions || null, rulesText: structured ? null : rulesText || null, country, discountTiers: tiers.value,
+      prizePoolAmount, prizePoolCurrency, prizeTiers, rules: parsedRules.value,
       timezone, daysOfWeek: days.sort((a, b) => a - b), slotTimes: slots, startDate, endDate, skipDates,
     },
   };
