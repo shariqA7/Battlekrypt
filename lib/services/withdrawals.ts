@@ -203,9 +203,9 @@ export async function actOnRefund(registrationId: string, organizerId: string, a
   const text: Record<string, [string, string]> = {
     owed: [`Refund approved for ${r.tournament.name}`, `The organizer approved a refund of ${fee}. They will send it to you.`],
     declined: [`No refund for ${r.tournament.name}`, "The organizer decided not to refund this entry."],
-    refunded: [`Refund sent for ${r.tournament.name}`, `The organizer says your ${fee} refund has been sent. If it hasn't arrived, tell them.`],
+    refunded: [`Refund sent for ${r.tournament.name}`, `The organizer says your ${fee} refund has been sent. Please confirm here once it arrives, or tell us if it hasn't.`],
   };
   const to = r.payerUserId ?? r.player?.userId;
-  if (to && text[next]) await notify(to, { type: `refund_${next}`, title: text[next][0], body: text[next][1], href: `/tournaments/${r.tournament.slug}` });
+  if (to && text[next]) await notify(to, { type: `refund_${next}`, title: text[next][0], body: text[next][1], href: next === "refunded" ? "/bookings" : `/tournaments/${r.tournament.slug}` });
   return { ok: true, status: next };
 }

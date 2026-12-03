@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { listMyBookings, listMyChoices } from "@/lib/services/series-booking";
+import { listMyRefunds } from "@/lib/services/refund-receipt";
+import RefundReceipt from "@/components/ui/RefundReceipt";
 import { formatMoney } from "@/lib/money";
 import { Panel, SectionHeading } from "@/components/ui/Panel";
 import ChoiceButtons from "./ChoiceButtons";
@@ -12,7 +14,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?redirectTo=/bookings");
-  const [choices, bookings, sp] = await Promise.all([listMyChoices(user.id), listMyBookings(user.id), searchParams]);
+  const [choices, bookings, refunds, sp] = await Promise.all([listMyChoices(user.id), listMyBookings(user.id), listMyRefunds(user.id), searchParams]);
   const stamp = (d: Date | null) => (d ? d.toISOString().slice(0, 16).replace("T", " ") + " UTC" : "");
 
   return (
@@ -31,6 +33,27 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                   Cancelled by the organizer. You paid {c.fee !== null && c.currency ? formatMoney(c.fee, c.currency) : "the entry fee"} for it. Choose by {stamp(c.deadline)}, or you&apos;ll be moved to the next session.
                 </p>
                 <ChoiceButtons registrationId={c.registrationId} next={c.next ? { name: c.next.name, when: stamp(c.next.startAt) } : null} />
+              </Panel>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {refunds.length > 0 && (
+        <section className="mb-8" id="refunds">
+          <h2 className="font-sans font-bold text-bk-heading text-[15px] mb-3">Refunds</h2>
+          <div className="space-y-3">
+            {refunds.map((r) => (
+              <Panel key={r.id} className="p-4">
+                <p className="font-sans font-bold text-bk-heading text-[14px]">{r.session}</p>
+                <p className="font-sans text-[12px] text-bk-muted mt-0.5">
+                  {formatMoney(r.amount ?? 0, r.currency ?? "USD")} ·{" "}
+                  {!r.sent ? "the organizer will send it to you"
+                    : r.answer === "received" ? "refunded, and you confirmed it arrived ✓"
+                    : r.answer === "not_received" ? "you reported that it hasn't arrived. Our team is looking into it"
+                    : "marked as sent by the organizer"}
+                </p>
+                {r.sent && r.answer === null && <RefundReceipt registrationId={r.id} />}
               </Panel>
             ))}
           </div>

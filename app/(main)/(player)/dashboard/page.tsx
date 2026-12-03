@@ -93,7 +93,16 @@ function RegistrationCard({ r, canReport = false, canRate = false, myStars = nul
         </p>
       )}
       {r.status === "withdrawn" && r.refundStatus !== "not_applicable" && (
-        <p className="font-sans text-xs mt-2 text-bk-body">Refund: {REFUND_STATUS_LABEL[r.refundStatus as RefundStatusKey]}</p>
+        <p className="font-sans text-xs mt-2 text-bk-body">
+          Refund: {REFUND_STATUS_LABEL[r.refundStatus as RefundStatusKey]}
+          {r.refundStatus === "refunded" && r.refundReceivedAt ? ". You confirmed it arrived." : ""}
+          {r.refundStatus === "refunded" && r.refundNotReceivedAt ? ". You reported that it hasn't arrived." : ""}
+        </p>
+      )}
+      {r.status === "withdrawn" && r.refundStatus === "refunded" && !r.refundReceivedAt && !r.refundNotReceivedAt && (
+        <p className="font-sans text-xs mt-1">
+          <Link href="/bookings#refunds" className="text-bk-gold-light underline">Did it arrive? Confirm here.</Link>
+        </p>
       )}
       {r.status === "withdrawn" && r.releaseReason === "payment_window_expired" && (
         <p className="font-sans text-xs mt-2 text-bk-muted">Your seat was released because payment didn&apos;t arrive in time.</p>

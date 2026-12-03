@@ -26,6 +26,7 @@ export const STAFF_PERMISSIONS = [
   { key: "featured", label: "Featured", group: "Platform", hint: "Featured tournaments" },
   { key: "games", label: "Games", group: "Platform", hint: "Add and edit games: description, pictures, platforms, show or hide. Deleting a game is super admin only" },
   { key: "giveaways", label: "Giveaways", group: "Platform", hint: "Run giveaways, approve organizers' giveaways, draw winners and follow prize delivery" },
+  { key: "series", label: "Scrim series", group: "Platform", hint: "See, pause or end recurring scrim series and look at their bookings" },
   { key: "ads", label: "Ads", group: "Platform", hint: "Sponsor banners, their stats, and the Google AdSense settings" },
   { key: "feedback", label: "Feedback", group: "Platform", hint: "Feature ideas and problem reports sent by visitors and users" },
   { key: "traffic", label: "Traffic", group: "Platform", hint: "Visits and sessions" },
@@ -56,7 +57,7 @@ export const ROLE_TEMPLATES: Record<"admin" | "manager", StaffGrants> = {
   admin: {
     approvals: "edit", change_requests: "edit", reports: "edit", institutions: "edit", organizer_trust: "edit",
     users: "edit", organizations: "edit", clubs: "edit", plans: "edit", payments: "edit", deposits: "edit",
-    currencies: "edit", donations: "edit", featured: "edit", games: "edit", giveaways: "edit", ads: "edit", feedback: "edit", traffic: "edit", settings: "edit",
+    currencies: "edit", donations: "edit", featured: "edit", games: "edit", giveaways: "edit", series: "edit", ads: "edit", feedback: "edit", traffic: "edit", settings: "edit",
     // ledger deliberately left out: switch it on per person.
   },
   manager: {
@@ -110,6 +111,7 @@ const PATH_AREAS: [string, StaffPermissionKey | "staff" | null][] = [
   ["/admin/feedback", "feedback"],
   ["/admin/custom-plans", "plans"],
   ["/admin/ads", "ads"],
+  ["/admin/series", "series"],
   ["/admin/traffic", "traffic"],
   ["/admin/settings", "settings"],
   ["/admin/staff", "staff"],
@@ -152,7 +154,7 @@ export const API_FOLDER_AREAS: Record<string, AdminArea | null> = {
   giveaways: "giveaways",
   feedback: "feedback",
   "custom-plan-requests": "plans",
-  ads: "ads", "ad-settings": "ads",
+  ads: "ads", "ad-settings": "ads", "scrim-series": "series",
   "site-settings": "settings", "login-options": "settings", "challenge-settings": "settings", "tier-settings": "settings",
   features: "settings", "club-settings": "settings", "plan-settings": "settings", "carousel-slides": "settings",
 };

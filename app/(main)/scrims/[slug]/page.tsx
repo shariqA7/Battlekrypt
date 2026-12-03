@@ -6,6 +6,7 @@ import { getSeriesPublic } from "@/lib/services/scrim-series";
 import { validateDiscountTiers } from "@/lib/scrim-series-rules";
 import { previewMetadata, blurb } from "@/lib/link-preview";
 import { formatMoney } from "@/lib/money";
+import { RULE_ACTION_LABELS, type RuleAction } from "@/lib/rules";
 import ShareLinks from "@/components/ui/ShareLinks";
 import { Panel, SectionHeading } from "@/components/ui/Panel";
 
@@ -57,6 +58,29 @@ export default async function SeriesPage({ params }: { params: Promise<{ slug: s
         ) : null;
       })()}
       {series.description && <p className="font-sans text-[13px] text-bk-body whitespace-pre-wrap mb-4">{series.description}</p>}
+      {series.prizePoolAmount !== null && series.prizePoolCurrency && (
+        <div className="pl-[19px] mb-4">
+          <p className="font-mono text-[15px] text-bk-gold-light">Prize pool each session: {formatMoney(series.prizePoolAmount, series.prizePoolCurrency)}</p>
+          {series.prizeSplit.length > 0 && (
+            <p className="font-sans text-[12px] text-bk-body mt-0.5">
+              {series.prizeSplit.map((t) => `${t.from === t.to ? `#${t.from}` : `#${t.from}–${t.to}`}: ${formatMoney(t.amount, series.prizePoolCurrency!)}${t.from === t.to ? "" : " each"}`).join(" · ")}
+            </p>
+          )}
+        </div>
+      )}
+      {series.ruleList.length > 0 && (
+        <details className="pl-[19px] mb-4">
+          <summary className="font-sans text-[13px] text-bk-gold-light cursor-pointer">Rules ({series.ruleList.length})</summary>
+          <ul className="mt-2 space-y-1.5">
+            {series.ruleList.map((r, i) => (
+              <li key={i} className="font-sans text-[13px] text-bk-body">
+                {r.title ? <strong className="text-bk-heading">{r.title}. </strong> : null}{r.description}{" "}
+                <span className="text-bk-muted text-[12px]">({RULE_ACTION_LABELS[r.action as RuleAction]}{r.action === "point_deduction" && r.penaltyPoints ? `, −${r.penaltyPoints} pts` : ""})</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {stopped && <p className="font-sans text-[13px] text-bk-live mb-4">{stopped}</p>}
       {series.mode !== "solo" && <p className="font-sans text-[12px] text-bk-muted mb-4">This is a team game. You enter with a club team. Creating a club is free.</p>}
 

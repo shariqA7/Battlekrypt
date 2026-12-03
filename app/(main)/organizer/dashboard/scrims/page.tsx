@@ -58,7 +58,23 @@ export default async function OrganizerScrimsPage() {
             <div className="flex flex-wrap gap-3 mt-2 font-sans text-[12px]">
               <Link href={`/scrims/${s.slug}`} className="text-bk-gold-light underline">Public page</Link>
             </div>
-            <SeriesControls id={s.id} slug={s.slug} name={s.name} status={s.status} />
+            <SeriesControls
+              id={s.id} slug={s.slug} name={s.name} status={s.status} maxSlots={lim.maxSlotsPerDay} maxDays={lim.maxSeriesDays}
+              initial={{
+                name: s.name, description: s.description ?? "", bannerUrl: s.bannerUrl ?? "", gameId: s.gameId, mode: s.mode, maxTeamSize: String(s.maxTeamSize),
+                maxTeams: String(s.maxTeams), playersPerRoom: s.playersPerRoom ? String(s.playersPerRoom) : "", entryType: s.entryType,
+                entryFeeAmount: s.entryFeeAmount !== null ? String(s.entryFeeAmount) : "", entryFeeCurrency: s.entryFeeCurrency ?? "PKR",
+                paymentInstructions: s.paymentInstructions ?? "", rulesText: s.rulesText ?? "", timezone: s.timezone,
+                startDate: s.startDate.toISOString().slice(0, 10), endDate: s.endDate ? s.endDate.toISOString().slice(0, 10) : "",
+                daysOfWeek: s.daysOfWeek, slotTimes: s.slotTimes, skipDates: s.skipDates,
+                prizePoolAmount: s.prizePoolAmount ? String(s.prizePoolAmount) : "", prizePoolCurrency: s.prizePoolCurrency ?? "PKR",
+                prizeRows: (Array.isArray(s.prizeTiers) ? (s.prizeTiers as { from: number; to: number; amount: number }[]) : []).map((t) => ({ from: String(t.from), to: t.to !== t.from ? String(t.to) : "", amount: String(t.amount) })),
+                rules: Array.isArray(s.rules)
+                  ? (s.rules as { title: string | null; description: string; action: string; penaltyPoints: number | null }[]).map((r) => ({ title: r.title ?? "", description: r.description, action: r.action, penaltyPoints: r.penaltyPoints ? String(r.penaltyPoints) : "" }))
+                  : (s.rulesText ?? "").split(/\r?\n/).filter((l) => l.trim()).map((l) => ({ title: "", description: l.trim(), action: "warning", penaltyPoints: "" })),
+                discountTiers: (Array.isArray(s.discountTiers) ? (s.discountTiers as { minSessions: number; percentOff: number }[]) : []).map((t) => ({ minSessions: String(t.minSessions), percentOff: String(t.percentOff) })),
+              }}
+            />
           </Panel>
         ))}
       </div>
