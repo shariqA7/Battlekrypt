@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import type { MapError } from "@/lib/services/tournament-maps";
 
 const MESSAGES: Record<MapError, [number, string]> = {
-  validation_error: [400, "Give the map a name (up to 60 characters) and, optionally, an http(s) image link."],
+  validation_error: [400, "Give the map a name (up to 60 characters). A picture must be uploaded through this form."],
   game_not_found: [404, "Game not found."],
-  duplicate_name: [409, "You already have a map with that name for this game."],
+  duplicate_name: [409, "This game already has a map with that name."],
   not_found: [404, "Map not found."],
 };
 

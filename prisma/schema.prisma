@@ -151,16 +151,16 @@ model Game {
   sortOrder        Int      @default(0) // lower first, within a genre
   isFeatured       Boolean  @default(false)
 
-  tournaments    Tournament[]
-  gameRequests   GameRequest[]
-  clubRosters    ClubRoster[]
-  clubInvites    ClubInvite[]
-  clubTeams      ClubTeam[]
-  templates      TournamentTemplate[]
-  playerRatings  PlayerGameRating[]
-  challenges     Challenge[]
-  scrimSeries    ScrimSeries[]
-  tournamentMaps TournamentMap[]
+  tournaments   Tournament[]
+  gameRequests  GameRequest[]
+  clubRosters   ClubRoster[]
+  clubInvites   ClubInvite[]
+  clubTeams     ClubTeam[]
+  templates     TournamentTemplate[]
+  playerRatings PlayerGameRating[]
+  challenges    Challenge[]
+  scrimSeries   ScrimSeries[]
+  maps          TournamentMap[]
 }
 
 enum GameRequestStatus {
@@ -468,8 +468,7 @@ model OrganizerProfile {
   featuredSlides FeaturedSlide[]
   institution    Institution?
 
-  createdAt      DateTime        @default(now())
-  tournamentMaps TournamentMap[]
+  createdAt DateTime @default(now())
 }
 
 // ------------------------------------------------------------
@@ -1215,22 +1214,21 @@ model TournamentRoom {
   @@index([tournamentId, startAt])
 }
 
-// An organizer's reusable map list (name + image) per game. Picking one in the room form COPIES the
-// name and image onto the MatchRoom, so renaming or deleting a map never changes a past session.
+// A game's official maps (name + image), kept by the admins once for everyone. The room form's
+// drop-down reads this list; picking one COPIES its name and image onto the MatchRoom, so renaming or
+// deleting a map never changes a past session. A map that isn't listed can be typed in as plain text.
 model TournamentMap {
-  id          String           @id @default(uuid())
-  organizerId String
-  organizer   OrganizerProfile @relation(fields: [organizerId], references: [id], onDelete: Cascade)
-  gameId      String
-  game        Game             @relation(fields: [gameId], references: [id])
-  name        String
-  imageUrl    String?
-  createdAt   DateTime         @default(now())
+  id        String   @id @default(uuid())
+  gameId    String
+  game      Game     @relation(fields: [gameId], references: [id])
+  name      String
+  imageUrl  String?
+  createdAt DateTime @default(now())
 
   matchRooms MatchRoom[]
 
-  @@unique([organizerId, gameId, name])
-  @@index([organizerId, gameId])
+  @@unique([gameId, name])
+  @@index([gameId])
 }
 
 // Where a MatchRoom stands for reasons a person (not the clock) decided. Whether its credentials are

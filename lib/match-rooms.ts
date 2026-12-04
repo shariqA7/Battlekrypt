@@ -13,6 +13,7 @@ export const DEFAULT_EXPIRY_MINUTES = 15;
 
 export interface MatchRoomLike {
   state: "active" | "forfeited" | "completed";
+  startAt?: Date | null;
   roomId: string | null;
   roomPassword: string | null;
   revealAt: Date | null;
@@ -82,8 +83,11 @@ export type RuleError =
   | "reveal_in_past"
   | "reveal_not_later" // the reveal time may only move later
   | "reveal_locked" // ID and password are both set
-  | "credentials_locked" // already revealed: use Reissue
+  | "reveal_after_start" // the details must come out before the match starts
+  | "credentials_locked" // already revealed
   | "reveal_required_to_set_credentials" // reveal time passed with nothing set: pick a new one in the same save
+  | "start_locked" // the room is already open or finished
+  | "map_locked" // the room is already open or finished
   | "bad_expiry";
 
 export interface RoomEdit {
@@ -91,24 +95,33 @@ export interface RoomEdit {
   roomPassword?: string | null;
   revealAt?: Date | null;
   expiryMinutes?: number;
+  startAt?: Date;
+  /** true when the edit swaps the map */
+  mapChanged?: boolean;
 }
 
 /**
  * Whether the organizer may apply `edit` to the room right now. Returns null when it is allowed.
  *  - Reveal time: can only move LATER, and only while the ID or password is still empty. Once both
  *    are set it is locked (and certainly once revealed).
- *  - ID / password: can be fixed (typos) until the reveal moment. After that, only Reissue changes them.
+ *  - ID / password: can be fixed (typos) until the reveal moment. After that they are locked.
  *  - If the reveal time has passed and nothing was set, credentials may only be added together with a
  *    new, later reveal time.
+ *  - Start time and map: can change until the room opens; after that the match is fixed.
+ *  - The reveal time must not be after the start time.
  */
 export function checkRoomEdit(r: MatchRoomLike, edit: RoomEdit, now: Date): RuleError | null {
   if (r.state !== "active") return "room_closed";
   if (edit.expiryMinutes !== undefined && !validExpiryMinutes(edit.expiryMinutes)) return "bad_expiry";
 
   const revealPassed = !!r.revealAt && now >= r.revealAt;
+  const opened = revealPassed && hasCredentials(r); // live or expired: players have seen (or could see) it
   const touchesCreds = edit.roomId !== undefined || edit.roomPassword !== undefined;
   const nextReveal = edit.revealAt;
   const touchesReveal = nextReveal !== undefined;
+
+  if (edit.startAt !== undefined && opened) return "start_locked";
+  if (edit.mapChanged && opened) return "map_locked";
 
   if (touchesReveal) {
     if (hasCredentials(r)) return "reveal_locked";
@@ -119,10 +132,40 @@ export function checkRoomEdit(r: MatchRoomLike, edit: RoomEdit, now: Date): Rule
   }
 
   if (touchesCreds) {
-    if (revealPassed && hasCredentials(r)) return "credentials_locked";
+    if (opened) return "credentials_locked";
     if (revealPassed && !touchesReveal) return "reveal_required_to_set_credentials";
   }
+
+  const effectiveReveal = touchesReveal ? nextReveal : r.revealAt;
+  const effectiveStart = edit.startAt ?? r.startAt ?? null;
+  if (effectiveReveal && effectiveStart && effectiveReveal > effectiveStart) return "reveal_after_start";
   return null;
+}
+
+/** Drops the fields that already have the submitted value, so saving an untouched form changes nothing
+ *  (and a locked field that wasn't edited doesn't trip its lock). */
+export function dropUnchanged(r: MatchRoomLike, edit: RoomEdit): RoomEdit {
+  const out: RoomEdit = { ...edit };
+  const same = (a: Date | null | undefined, b: Date | null | undefined) => (a?.getTime() ?? null) === (b?.getTime() ?? null);
+  if (out.roomId !== undefined && (out.roomId ?? null) === (r.roomId ?? null)) delete out.roomId;
+  if (out.roomPassword !== undefined && (out.roomPassword ?? null) === (r.roomPassword ?? null)) delete out.roomPassword;
+  if (out.revealAt !== undefined && same(out.revealAt, r.revealAt)) delete out.revealAt;
+  if (out.startAt !== undefined && same(out.startAt, r.startAt ?? null)) delete out.startAt;
+  if (out.expiryMinutes !== undefined && out.expiryMinutes === r.expiryMinutes) delete out.expiryMinutes;
+  return out;
+}
+
+/** A room can be removed only while nobody has been shown its details. */
+export function canDeleteRoom(r: MatchRoomLike, now: Date): boolean {
+  const p = matchRoomPhase(r, now);
+  return p === "not_scheduled" || p === "countdown" || p === "awaiting";
+}
+
+/** An active room whose ID or password the organizer still owes. */
+export function needsDetails(r: MatchRoomLike, now: Date): boolean {
+  if (r.state !== "active" || hasCredentials(r)) return false;
+  const p = matchRoomPhase(r, now);
+  return p === "not_scheduled" || p === "countdown" || p === "awaiting";
 }
 
 /** The player-facing line for each phase of an unrevealed room (the countdown itself is drawn client-side). */

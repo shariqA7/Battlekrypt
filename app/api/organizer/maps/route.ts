@@ -1,22 +1,15 @@
-// GET  /api/organizer/maps?gameId=...  — the organizer's map library (optionally for one game)
-// POST /api/organizer/maps             — { gameId, name, imageUrl? } add a map
+// GET /api/organizer/maps?gameId=...  — the official maps of a game, for the room form's drop-down.
+// Read-only: the admins keep the list. A map that isn't listed is typed into the room as plain text.
 import { NextResponse } from "next/server";
 import { requireOrganizer } from "@/lib/auth-helpers";
-import { createMap, listMaps } from "@/lib/services/tournament-maps";
-import { mapError } from "@/lib/map-http";
+import { listMapsForGame } from "@/lib/services/tournament-maps";
 
 export async function GET(request: Request) {
   const auth = await requireOrganizer();
   if ("response" in auth) return auth.response;
   const gameId = new URL(request.url).searchParams.get("gameId");
-  return NextResponse.json({ data: await listMaps(auth.organizerProfile.id, gameId) });
-}
-
-export async function POST(request: Request) {
-  const auth = await requireOrganizer();
-  if ("response" in auth) return auth.response;
-  const body = await request.json().catch(() => ({}));
-  const result = await createMap(auth.organizerProfile.id, body);
-  if (result.error) return mapError(result.error);
-  return NextResponse.json({ data: result.map }, { status: 201 });
+  if (!gameId) {
+    return NextResponse.json({ error: { code: "validation_error", message: "gameId is required." } }, { status: 400 });
+  }
+  return NextResponse.json({ data: await listMapsForGame(gameId) });
 }
