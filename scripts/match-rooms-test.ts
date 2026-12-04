@@ -166,7 +166,7 @@ ok("null (unlimited) and 6 are kept as written",
   (parseLimits("organizer", { maxRoomsPerGroup: 6 }, true) as { maxRoomsPerGroup: number | null }).maxRoomsPerGroup === 6);
 ok("a bad value (-1) falls back to the default", (parseLimits("organizer", { maxRoomsPerGroup: -1 }, false) as { maxRoomsPerGroup: number | null }).maxRoomsPerGroup === 3);
 {
-  const full = { ...(parseLimits("organizer", {}, true) as Record<string, number | boolean | null>) };
+  const full = { ...(parseLimits("organizer", {}, true) as unknown as Record<string, number | boolean | null>) };
   ok("the admin edit accepts the new field", validateLimitsInput("organizer", { ...full, maxRoomsPerGroup: 6 }).ok);
   ok("the admin edit accepts empty = unlimited", validateLimitsInput("organizer", { ...full, maxRoomsPerGroup: null }).ok);
   ok("the admin edit rejects 2.5 rooms", !validateLimitsInput("organizer", { ...full, maxRoomsPerGroup: 2.5 }).ok);
