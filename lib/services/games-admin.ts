@@ -87,7 +87,7 @@ type GameError = "not_found" | "name_taken" | "name_locked" | "in_use" | "seeded
 const isUniqueViolation = (e: unknown) => typeof e === "object" && e !== null && (e as { code?: string }).code === "P2002";
 
 /** Best effort: a picture that can't be removed from storage is only an orphan, never a failure. */
-async function removeFromStorage(urls: string[]) {
+export async function removeFromStorage(urls: string[]) {
   const paths = urls.flatMap((u) => { const p = gameImagePath(u); return p ? [p] : []; });
   if (paths.length === 0) return;
   try {
@@ -155,8 +155,17 @@ export async function deleteGame(adminId: string, id: string): Promise<{ error: 
   if (game.seeded) return { error: "seeded" };
   if (Object.values(game.usage).some((n) => n > 0)) return { error: "in_use" };
 
-  const pictures = [...(game.coverImageUrl ? [game.coverImageUrl] : []), ...game.images];
-  await prisma.game.delete({ where: { id } });
+  const maps = await prisma.tournamentMap.findMany({ where: { gameId: id }, select: { imageUrl: true } });
+  const pictures = [
+    ...(game.coverImageUrl ? [game.coverImageUrl] : []),
+    ...game.images,
+    ...maps.flatMap((m) => (m.imageUrl ? [m.imageUrl] : [])),
+  ];
+  // A game's map list goes with it (rooms keep their own copy of the name and picture).
+  await prisma.$transaction([
+    prisma.tournamentMap.deleteMany({ where: { gameId: id } }),
+    prisma.game.delete({ where: { id } }),
+  ]);
   await log(adminId, "game_deleted", id, game.name);
   await removeFromStorage(pictures);
   return { ok: true };

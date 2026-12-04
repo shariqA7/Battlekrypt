@@ -23,4 +23,5 @@ export const LIMIT_LABELS: Record<string, { label: string; kind: "limit" | "coun
   maxScrimSeries: { label: "Recurring scrim series at once (0 = none)", kind: "limit" },
   maxSeriesDays: { label: "Longest series (days, empty = non-stop)", kind: "limit" },
   maxSlotsPerDay: { label: "Series sessions per day", kind: "limit" },
+  maxRoomsPerGroup: { label: "Rooms per group or session (empty = unlimited)", kind: "limit" },
 };

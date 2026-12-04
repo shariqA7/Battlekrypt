@@ -13,6 +13,7 @@ import RegistrationQueue from "./RegistrationQueue";
 import { consentStatusesForTournament } from "@/lib/services/parental-consent";
 import { findProofMatches } from "@/lib/services/proof-fingerprints";
 import StageManager from "./StageManager";
+import MatchRoomsManager from "./MatchRoomsManager";
 import HybridStageManager from "./HybridStageManager";
 import { listStageEntries } from "@/lib/services/stages";
 import RulesManager from "./RulesManager";
@@ -252,6 +253,8 @@ export default async function ManageTournamentPage({
             </p>
           </Panel>
         )}
+
+        {!isLan && <MatchRoomsManager tournamentId={id} />}
 
         {isHybrid ? (
           <HybridStageManager

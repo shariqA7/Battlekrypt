@@ -48,6 +48,7 @@ export const LIMIT_KEYS = {
     maxScrimSeries: "limit",
     maxSeriesDays: "limit",
     maxSlotsPerDay: "limit",
+    maxRoomsPerGroup: "limit",
   },
   club: {
     maxEntriesPerGame: "limit",
@@ -98,6 +99,9 @@ export interface OrganizerLimits {
   maxScrimSeries: number | null;
   maxSeriesDays: number | null;
   maxSlotsPerDay: number | null;
+  // Match rooms (maps with their own ID and password) one group may have, or one session when it has
+  // no groups. null = unlimited. Only limits ADDING rooms: a downgrade never removes existing ones.
+  maxRoomsPerGroup: number | null;
 }
 
 export interface ClubPlanLimits {
@@ -152,6 +156,7 @@ const FREE_DEFAULTS: LimitsByAudience = {
     maxScrimSeries: 0,
     maxSeriesDays: 0,
     maxSlotsPerDay: 0,
+    maxRoomsPerGroup: 3,
   },
   club: {
     maxEntriesPerGame: 1,
@@ -195,6 +200,7 @@ const PAID_DEFAULTS: LimitsByAudience = {
     maxScrimSeries: 1,
     maxSeriesDays: 31,
     maxSlotsPerDay: 2,
+    maxRoomsPerGroup: 4,
   },
   club: {
     maxEntriesPerGame: null,

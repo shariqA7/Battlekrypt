@@ -16,6 +16,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { redirect } from "next/navigation";
 
 import AdSlot from "@/components/ui/AdSlot";
+import RoomsNeedDetails from "@/components/rooms/RoomsNeedDetails";
 import DashboardTop from "@/components/dashboard/DashboardTop";
 const STATUS: Record<string, { label: string; tone: "teal" | "amber" | "danger" | "neutral" | "live" }> = {
   draft: { label: "Draft", tone: "neutral" },
@@ -88,6 +89,8 @@ export default async function OrganizerDashboard() {
             Request a game
           </ButtonLink>
         </div>
+
+        <RoomsNeedDetails organizerId={organizerProfile.id} />
 
         {!isApproved && (
           <p className="bg-bk-amber/[0.12] text-bk-amber font-sans text-[12px] px-3 py-2 mb-6">

@@ -13,6 +13,7 @@ import { formatMoney } from "@/lib/money";
 import { buildRail, ctaFor, eventDateRange } from "@/lib/tournament-view";
 import CheckInPanel from "./CheckInPanel";
 import RoomReveal from "./RoomReveal";
+import MatchRoomsPanel from "./MatchRoomsPanel";
 import FlagButton from "./FlagButton";
 import Standings from "./Standings";
 import TrackView from "./TrackView";
@@ -69,6 +70,9 @@ export default async function TournamentDetailPage({
     where: { organizerId: tournament.organizerId, status: "completed" },
   });
 
+  // Tournaments that use match rooms (own map, ID, password, reveal time) show the countdown panel;
+  // older ones keep the per-stage reveal.
+  const hasMatchRooms = (await prisma.matchRoom.count({ where: { tournamentId: tournament.id } })) > 0;
   const range = eventDateRange(tournament, tournament.stages);
   const rail = buildRail(tournament, tournament.stages);
   // Release unpaid seats whose time is up and move the queue, then read the rooms.
@@ -259,10 +263,18 @@ export default async function TournamentDetailPage({
                       </div>
                     </div>
                   ))}
-                <RoomReveal stages={tournament.stages.filter((s) => s.venueType !== "lan")} />
+                {hasMatchRooms ? (
+                  <MatchRoomsPanel tournamentId={tournament.id} />
+                ) : (
+                  <RoomReveal stages={tournament.stages.filter((s) => s.venueType !== "lan")} />
+                )}
               </section>
             ) : (
-              <RoomReveal stages={tournament.stages} />
+              hasMatchRooms ? (
+                <MatchRoomsPanel tournamentId={tournament.id} />
+              ) : (
+                <RoomReveal stages={tournament.stages} />
+              )
             )}
 
             {tournament.rules.length > 0 && (

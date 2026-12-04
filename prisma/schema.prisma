@@ -35,32 +35,32 @@ enum KycStatus {
 }
 
 model User {
-  id          String    @id // matches Supabase auth.users.id — not auto-generated here
-  email       String?   @unique
-  phone       String?   @unique
-  displayName String
-  avatarUrl   String?
+  id                  String            @id // matches Supabase auth.users.id — not auto-generated here
+  email               String?           @unique
+  phone               String?           @unique
+  displayName         String
+  avatarUrl           String?
   // ORGANIZER APPROVAL (an admin accepted the organization application). Despite
   // the name this is NOT an identity check: that is IdentityVerification below,
   // and only that earns the Verified badge and lifts the starter limits.
-  kycStatus   KycStatus @default(none)
+  kycStatus           KycStatus         @default(none)
   // isAdmin = "is ACTIVE staff": true for every staff member who can currently open /admin.
   // Removing or suspending someone sets it back to false, so every older isAdmin check
   // keeps working. WHAT a staff member may do is in staffRole + StaffPermission below.
-  isAdmin     Boolean   @default(false)
+  isAdmin             Boolean           @default(false)
   // STAFF (see lib/staff-permissions.ts). Null on an admin = legacy full-access admin.
-  staffRole       StaffRole?
-  staffActive     Boolean    @default(true)
-  staffAddedById  String?
-  staffAddedAt    DateTime?
-  staffPermissions StaffPermission[] @relation("StaffPermissions")
+  staffRole           StaffRole?
+  staffActive         Boolean           @default(true)
+  staffAddedById      String?
+  staffAddedAt        DateTime?
+  staffPermissions    StaffPermission[] @relation("StaffPermissions")
   // ACCOUNT DELETION (see lib/services/account-deletion.ts): requested -> 14-day cooling-off -> erased.
   // After erasure the row stays (history links to it) as an anonymous "Deleted user".
   deletionRequestedAt DateTime?
   deletionDueAt       DateTime?
   deletedAt           DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 
   playerProfile         PlayerProfile?
   organizerProfile      OrganizerProfile?
@@ -78,8 +78,8 @@ model User {
 
   adminActionLogs AdminActionLog[] @relation("AdminActor")
   planRequests    PlanRequest[]
-  donations Donation[]
-  giveawayWins GiveawayWinner[]
+  donations       Donation[]
+  giveawayWins    GiveawayWinner[]
 }
 
 enum StaffRole {
@@ -159,7 +159,8 @@ model Game {
   templates     TournamentTemplate[]
   playerRatings PlayerGameRating[]
   challenges    Challenge[]
-  scrimSeries ScrimSeries[]
+  scrimSeries   ScrimSeries[]
+  maps          TournamentMap[]
 }
 
 enum GameRequestStatus {
@@ -202,10 +203,10 @@ model PlayerProfile {
   age           Int?
   // Date of birth as the player declared it (date only). Set once, never edited by the
   // player afterwards; `age` above is kept in step with it for older screens.
-  birthDate     DateTime? @db.Date
+  birthDate     DateTime?  @db.Date
   gender        String?
   hobbies       String?
-  favoriteGames String[]  @default([])
+  favoriteGames String[]   @default([])
   // Asked during onboarding; shown nowhere public. Null = not answered.
   playStyle     PlayStyle?
   // Set when the new-player onboarding is finished (or skipped to the end). Null means
@@ -217,14 +218,14 @@ model PlayerProfile {
   username String? @unique
 
   // Sign-up records. Terms/Privacy are accepted together; the version says which text.
-  termsAcceptedAt DateTime?
-  termsVersion    String?
+  termsAcceptedAt  DateTime?
+  termsVersion     String?
   // Marketing email is opt-in and off unless ticked; the time is kept as proof.
   marketingEmail   Boolean   @default(false)
   marketingEmailAt DateTime?
   // Under 18 at sign up: the parent/guardian email given on the form. The consent request
   // is sent from it once the player confirms their own email.
-  guardianEmail String?
+  guardianEmail    String?
 
   registrations    Registration[]
   teamMemberships  TeamMember[]
@@ -406,33 +407,33 @@ model OrganizerProfile {
   userId String @unique
   user   User   @relation(fields: [userId], references: [id])
 
-  orgName     String
+  orgName            String
   // Admin override: skips the new-organizer starter limits (NOT the payout
   // hold). See lib/services/organizer-trust.ts.
-  limitsLifted Boolean @default(false)
+  limitsLifted       Boolean               @default(false)
   // Create a renewal invoice automatically shortly before the paid plan ends. Off by default for
   // existing organizations (so plans an admin gave free are never billed); switched on when an
   // organization pays a plan invoice. An admin can change it per organization.
-  autoRenew    Boolean @default(false)
+  autoRenew          Boolean               @default(false)
   // Plan changes. A downgrade the organization asked for: the plan the next renewal invoice bills.
-  pendingPlanCode  String?
+  pendingPlanCode    String?
   // A plan that is already paid for but starts when the current one ends (paid early).
-  nextPlanCode     String?
-  nextPlanStartsAt DateTime?
-  nextPlanDays     Int?
+  nextPlanCode       String?
+  nextPlanStartsAt   DateTime?
+  nextPlanDays       Int?
   // Set when enough players reported this organizer: new paid registrations and
   // new paid or prized events are paused until an admin lifts it.
-  reportsPausedAt     DateTime?
-  reportsPauseReason  String?
-  reports             OrganizerReport[]
-  ratings             OrganizerRating[]
-  giveaways           Giveaway[]
-  scrimSeries         ScrimSeries[]
-  deposits     SecurityDeposit[]
-  invoices     Invoice[]
-  identity     IdentityVerification?
-  bio         String?
-  socialLinks Json?
+  reportsPausedAt    DateTime?
+  reportsPauseReason String?
+  reports            OrganizerReport[]
+  ratings            OrganizerRating[]
+  giveaways          Giveaway[]
+  scrimSeries        ScrimSeries[]
+  deposits           SecurityDeposit[]
+  invoices           Invoice[]
+  identity           IdentityVerification?
+  bio                String?
+  socialLinks        Json?
 
   // Subscription plan (Phase 5) — see PlanHolder in lib/plans.ts. Approval of
   // an organization application always starts on the free plan; a paid plan
@@ -783,8 +784,8 @@ model ClubProfile {
   clubName String
   logoUrl  String?
 
-  status      ClubStatus @default(approved)
-  feeProofUrl String? // screenshot of the PAID-plan fee payment (upgrade only)
+  status       ClubStatus @default(approved)
+  feeProofUrl  String? // screenshot of the PAID-plan fee payment (upgrade only)
   feeReference String? // the transaction ID the club typed for that payment
 
   // Normalized name (see lib/org-name.ts) — unique, so "Falcon" and
@@ -1024,7 +1025,7 @@ model PlayerGameRating {
   // One rating per mode: someone's solo form says nothing about their squad play, so each
   // tournament mode keeps its own number (rankings and tier gates read the matching one).
   mode   TournamentMode
-  rating Int @default(1000)
+  rating Int            @default(1000)
 
   updatedAt DateTime @updatedAt
 
@@ -1060,29 +1061,29 @@ model Tournament {
   // they sent it. Only meaningful when entryType is "paid".
   paymentInstructions String?
 
-  prizePoolAmount   Decimal? @db.Decimal(14, 2)
-  prizePoolCurrency String?
+  prizePoolAmount    Decimal?                  @db.Decimal(14, 2)
+  prizePoolCurrency  String?
   // Organizer-confirmed that prize money actually went out (spec §10).
   // Only payout-confirmed prize pools count toward the organizer's public
   // "Total Prize Pool Distributed".
-  payoutConfirmed   Boolean  @default(false)
+  payoutConfirmed    Boolean                   @default(false)
   // Set when the tournament moves to completed; starts the payout grace
   // period (see lib/services/organizer-trust.ts). Null on older rows.
-  completedAt       DateTime?
-  prizePayouts      PrizePayout[]
+  completedAt        DateTime?
+  prizePayouts       PrizePayout[]
   // Set when an admin-approved cancellation leaves paid players owed refunds:
   // the organizer must refund them directly and confirm by this date.
   cancelRefundsDueAt DateTime?
   refundsConfirmedAt DateTime?
   // True once this event was locked (paid/prized with a registered player).
   // Keeps the promise to its players even if the lock switch is turned off.
-  lockEnforced      Boolean  @default(false)
-  changeRequests    TournamentChangeRequest[]
-  prizeAwards       PrizeAward[]
-  reports           OrganizerReport[]
-  ratings           OrganizerRating[]
-  fundAllocations   FundAllocation[]
-  giveaways         Giveaway[]
+  lockEnforced       Boolean                   @default(false)
+  changeRequests     TournamentChangeRequest[]
+  prizeAwards        PrizeAward[]
+  reports            OrganizerReport[]
+  ratings            OrganizerRating[]
+  fundAllocations    FundAllocation[]
+  giveaways          Giveaway[]
 
   competitiveTier CompetitiveTier @default(none)
 
@@ -1129,12 +1130,12 @@ model Tournament {
 
   // Basic shareable-link tracking (spec §3) — incremented on a real page
   // view and on a successful registration.
-  clickCount        Int @default(0)
+  clickCount        Int          @default(0)
   // Set when this event is one day of a recurring scrim series (see ScrimSeries).
   seriesId          String?
   series            ScrimSeries? @relation(fields: [seriesId], references: [id], onDelete: SetNull)
   sessionNo         Int? // 1, 2, 3... in the order of the series
-  registrationCount Int @default(0)
+  registrationCount Int          @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1153,6 +1154,7 @@ model Tournament {
   // room; maxTeams is the total of every room's seats when rooms exist.
   teamsPerRoom           Int?
   rooms                  TournamentRoom[]
+  matchRooms             MatchRoom[]
   // When every seat is taken, extra teams queue instead of being turned away.
   waitlistEnabled        Boolean                 @default(true)
   // Minutes a promoted team has to send payment before the seat goes to the next in line (paid events).
@@ -1165,9 +1167,9 @@ model Tournament {
   votes                  TournamentVote[]
   featured               FeaturedTournament?
 
-  @@index([audienceScope])
   @@unique([seriesId, sessionNo])
   @@unique([seriesId, startAt])
+  @@index([audienceScope])
   @@index([venueType])
   @@index([country])
 }
@@ -1193,21 +1195,108 @@ enum VoteValue {
   dislike
 }
 
-// One room (lobby) of a tournament: its own start time and its own number of seats. A tournament
-// with no rooms behaves as before (one pool of maxTeams seats).
+// One GROUP (seat bucket) of a tournament: its own start time and its own number of seats. A
+// tournament with no groups behaves as before (one pool of maxTeams seats). The model keeps its
+// old name; in the product a team belongs to one group and plays that group's MatchRooms (below).
 model TournamentRoom {
-  id           String     @id @default(uuid())
-  tournamentId String
-  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  number       Int // 1, 2, 3 ... the order players see
-  name         String? // optional label, shown instead of "Room 3"
-  startAt      DateTime? // null = the tournament's start time
-  capacity     Int // most teams (or players in solo games) in this room
+  id            String         @id @default(uuid())
+  tournamentId  String
+  tournament    Tournament     @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  number        Int // 1, 2, 3 ... the order players see
+  name          String? // optional label, shown instead of "Room 3"
+  startAt       DateTime? // null = the tournament's start time
+  capacity      Int // most teams (or players in solo games) in this room
   registrations Registration[]
-  createdAt    DateTime   @default(now())
+  matchRooms    MatchRoom[]
+  createdAt     DateTime       @default(now())
 
   @@unique([tournamentId, number])
   @@index([tournamentId, startAt])
+}
+
+// A game's official maps (name + image), kept by the admins once for everyone. The room form's
+// drop-down reads this list; picking one COPIES its name and image onto the MatchRoom, so renaming or
+// deleting a map never changes a past session. A map that isn't listed can be typed in as plain text.
+model TournamentMap {
+  id        String   @id @default(uuid())
+  gameId    String
+  game      Game     @relation(fields: [gameId], references: [id])
+  name      String
+  imageUrl  String?
+  createdAt DateTime @default(now())
+
+  matchRooms MatchRoom[]
+
+  @@unique([gameId, name])
+  @@index([gameId])
+}
+
+// Where a MatchRoom stands for reasons a person (not the clock) decided. Whether its credentials are
+// waiting, live or expired is worked out from revealAt / expiryMinutes (lib/match-rooms.ts).
+enum MatchRoomState {
+  active
+  forfeited
+  completed
+}
+
+// One MATCH: a room the teams of a group (or of the whole session, when it has no groups) play in.
+// Everyone in the group sees the match list; the ID and password appear only at revealAt and stop
+// being served expiryMinutes later.
+model MatchRoom {
+  id           String          @id @default(uuid())
+  tournamentId String
+  tournament   Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  // null = the tournament has no groups, so every team plays this match.
+  groupId      String?
+  group        TournamentRoom? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  // Optional: which stage (qualifier, final ...) this match belongs to.
+  stageId      String?
+  stage        Stage?          @relation(fields: [stageId], references: [id], onDelete: SetNull)
+
+  number Int // 1, 2, 3 ... the order players see
+  name   String?
+
+  mapId       String?
+  map         TournamentMap? @relation(fields: [mapId], references: [id], onDelete: SetNull)
+  mapName     String? // copied from the map when it was picked
+  mapImageUrl String?
+
+  startAt          DateTime
+  roomId           String? // the in-game room ID, entered by the organizer
+  roomPassword     String?
+  revealAt         DateTime? // can be set before the ID and password are known
+  expiryMinutes    Int       @default(15) // how long the credentials are served after revealAt
+  credentialsSetAt DateTime?
+
+  state         MatchRoomState @default(active)
+  attempt       Int            @default(1) // goes up each time the room is reissued
+  forfeitReason String?
+
+  attempts  MatchRoomAttempt[]
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  @@index([tournamentId, groupId, number])
+  @@index([tournamentId, startAt])
+  @@index([revealAt])
+}
+
+// What a MatchRoom looked like before it was reissued (an audit trail: who, why, which credentials).
+model MatchRoomAttempt {
+  id            String    @id @default(uuid())
+  matchRoomId   String
+  matchRoom     MatchRoom @relation(fields: [matchRoomId], references: [id], onDelete: Cascade)
+  attemptNo     Int
+  startAt       DateTime
+  roomId        String?
+  roomPassword  String?
+  revealAt      DateTime?
+  expiryMinutes Int
+  reason        String
+  createdById   String? // the user who reissued it
+  createdAt     DateTime  @default(now())
+
+  @@unique([matchRoomId, attemptNo])
 }
 
 model Stage {
@@ -1241,6 +1330,8 @@ model Stage {
   entries StageEntry[]
 
   rules TournamentRule[]
+
+  matchRooms MatchRoom[]
 }
 
 // Phase 1: simple free-text rules. Structured type/severity + rule sets
@@ -1415,15 +1506,15 @@ model Registration {
   addedBy         AddedBy       @default(self)
 
   // The room this entry plays in (null on older single-room tournaments, and while waitlisted).
-  roomId         String?
-  room           TournamentRoom? @relation(fields: [roomId], references: [id], onDelete: SetNull)
-  waitlistedAt   DateTime? // joined the waiting list; the queue is first come, first served on this
-  promotedAt     DateTime? // taken off the waiting list into a seat
-  payDueAt       DateTime? // paid events: pay by this time or the seat goes to the next team
-  withdrawnAt    DateTime?
-  withdrawReason String?
-  releaseReason  String? // set when the system released the seat (e.g. payment window ended)
-  refundStatus    RefundStatus @default(not_applicable)
+  roomId          String?
+  room            TournamentRoom? @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  waitlistedAt    DateTime? // joined the waiting list; the queue is first come, first served on this
+  promotedAt      DateTime? // taken off the waiting list into a seat
+  payDueAt        DateTime? // paid events: pay by this time or the seat goes to the next team
+  withdrawnAt     DateTime?
+  withdrawReason  String?
+  releaseReason   String? // set when the system released the seat (e.g. payment window ended)
+  refundStatus    RefundStatus    @default(not_applicable)
   refundDecidedAt DateTime?
   refundedAt      DateTime?
 
@@ -1438,16 +1529,16 @@ model Registration {
   customFieldResponses Json?
 
   // Part of a multi-session booking (one payment for several sessions of a scrim series).
-  bookingId String?
-  booking   SeriesBooking? @relation(fields: [bookingId], references: [id])
+  bookingId           String?
+  booking             SeriesBooking? @relation(fields: [bookingId], references: [id])
   // When a session is cancelled, a PAID entry asks its payer to choose: move to the next session
   // or take a refund. pending until they choose (or the deadline passes and we move them).
-  choiceStatus   SessionChoice?
-  choiceDeadline DateTime?
-  carriedFromId  String? // the cancelled entry this one replaced (a carry-over)
+  choiceStatus        SessionChoice?
+  choiceDeadline      DateTime?
+  carriedFromId       String? // the cancelled entry this one replaced (a carry-over)
   // What was actually paid for this session when it differs from the list price (a discounted booking).
   // Refunds and disputes use it. Null = the event's entry fee.
-  paidAmount     Decimal? @db.Decimal(14, 2)
+  paidAmount          Decimal?       @db.Decimal(14, 2)
   // The payer's answer once the organizer marks a refund as sent: did the money arrive?
   refundReceivedAt    DateTime?
   refundNotReceivedAt DateTime?
@@ -1457,12 +1548,15 @@ model Registration {
   // those who actually finished/placed do), and points is separate from
   // placement since some formats (points-table, league) rank by points
   // rather than a single final placement.
-  placement Int?
+  placement   Int?
   prizePayout PrizePayout?
-  points    Int?
+  points      Int?
 
   registeredAt DateTime  @default(now())
   approvedAt   DateTime?
+
+  // Set when a guardian withdrew consent while this entry was in a tournament already running.
+  consentCase ConsentCase?
 
   // Quota counts ask "how many live entries does this institute have in this tournament".
   @@index([tournamentId, institutionId])
@@ -1470,54 +1564,51 @@ model Registration {
   @@index([roomId])
   @@index([bookingId])
   @@index([choiceStatus, choiceDeadline])
-
-  // Set when a guardian withdrew consent while this entry was in a tournament already running.
-  consentCase ConsentCase?
 }
 
 model SiteSettings {
-  id                      String   @id @default("singleton")
+  id                        String  @id @default("singleton")
   // Brand assets (Admin > Settings > Branding). logoUrl is the logo for DARK
   // backgrounds; logoLightUrl is for light ones. If only one is set it is used
   // on both themes. The rest are fallbacks shown when someone has not uploaded
   // their own image.
-  logoUrl                 String?
-  logoLightUrl            String?
-  shareImageUrl           String?  // default 1200x630 link-preview image
-  defaultBannerUrl        String?  // tournament without a banner
-  defaultAvatarUrl        String?  // player without a photo
-  defaultOrgLogoUrl       String?  // organizer without a logo
-  defaultClubLogoUrl      String?
+  logoUrl                   String?
+  logoLightUrl              String?
+  shareImageUrl             String? // default 1200x630 link-preview image
+  defaultBannerUrl          String? // tournament without a banner
+  defaultAvatarUrl          String? // player without a photo
+  defaultOrgLogoUrl         String? // organizer without a logo
+  defaultClubLogoUrl        String?
   // Light-theme versions of the three defaults above. Empty = the dark/base image is used on both themes.
-  defaultAvatarLightUrl   String?
-  defaultOrgLogoLightUrl  String?
-  defaultClubLogoLightUrl String?
+  defaultAvatarLightUrl     String?
+  defaultOrgLogoLightUrl    String?
+  defaultClubLogoLightUrl   String?
   // Shown on the club registration form: amount + where to send the fee.
-  clubPaymentInstructions String?
+  clubPaymentInstructions   String?
   // Shown on the plan-upgrade form: where to send the plan payment.
-  planPaymentInstructions String?
+  planPaymentInstructions   String?
   // Ads stay off until an ad network is wired into components/ui/AdSlot.
-  adsEnabled              Boolean  @default(false)
+  adsEnabled                Boolean @default(false)
   // Google AdSense, shown only where no sponsor campaign fits and never in the EU/UK/Switzerland
   // (no consent banner yet). Empty publisher id = AdSense off. See lib/ad-rules.ts.
-  adsenseClientId         String?  // ca-pub-XXXXXXXXXXXXXXXX
-  adsenseSlotBrowse       String?
-  adsenseSlotTournament   String?
-  adsenseSlotDashboard    String?
+  adsenseClientId           String? // ca-pub-XXXXXXXXXXXXXXXX
+  adsenseSlotBrowse         String?
+  adsenseSlotTournament     String?
+  adsenseSlotDashboard      String?
   // Set once a consent message for the EU/UK/Switzerland is live (Google's CMP in AdSense > Privacy &
   // messaging, or another certified CMP). Until then AdSense is not shown to those visitors.
-  adsenseEuConsentReady   Boolean  @default(false)
+  adsenseEuConsentReady     Boolean @default(false)
   // A challenge whose cash prize (in USD) is above this waits for admin
   // approval before it goes live. Plan caps (Plan.limits) apply first.
-  challengeReviewUsd      Decimal  @default(10000) @db.Decimal(14, 2)
+  challengeReviewUsd        Decimal @default(10000) @db.Decimal(14, 2)
   // "Continue with Twitch" on the login/sign-up pages. Off until the Twitch app and the
   // Supabase provider are set up (see SETUP.md), then switched on from Admin > Settings.
-  twitchLoginEnabled      Boolean  @default(false)
+  twitchLoginEnabled        Boolean @default(false)
   // Security deposit on organizer plans. depositEnabled shows the deposit on
   // plans and requires it on NEW purchases; deposits already held keep their
   // effect and stay refundable when it is off.
-  depositEnabled          Boolean  @default(false)
-  depositRefundDays       Int      @default(30)
+  depositEnabled            Boolean @default(false)
+  depositRefundDays         Int     @default(30)
   // Live paid/prized events may total up to (held deposit in USD) x this.
   depositExposureMultiplier Decimal @default(5) @db.Decimal(6, 2)
 
@@ -1525,17 +1616,17 @@ model SiteSettings {
   // the default; "off" means NEW things stop following the feature, while
   // promises already made to players (locked events, held deposits, existing
   // consents) are kept. See lib/services/feature-flags.ts.
-  organizerTrustEnabled   Boolean  @default(true)
-  tournamentLockEnabled   Boolean  @default(true)
-  prizeBreakdownRequired  Boolean  @default(true)
-  specialAwardsEnabled    Boolean  @default(true)
-  entryConditionsEnabled  Boolean  @default(true)
-  challengesEnabled       Boolean  @default(true)
+  organizerTrustEnabled  Boolean  @default(true)
+  tournamentLockEnabled  Boolean  @default(true)
+  prizeBreakdownRequired Boolean  @default(true)
+  specialAwardsEnabled   Boolean  @default(true)
+  entryConditionsEnabled Boolean  @default(true)
+  challengesEnabled      Boolean  @default(true)
   // null = follow NEXT_PUBLIC_PARENTAL_CONSENT_ENABLED (the old env switch), so
   // existing deployments don't change until an admin flips it here.
-  guardianConsentEnabled  Boolean?
+  guardianConsentEnabled Boolean?
   // Players can report an organizer; enough reports pause its new paid registrations.
-  playerReportsEnabled    Boolean  @default(true)
+  playerReportsEnabled   Boolean  @default(true)
 
   // ---- Invoicing (Admin > Invoices). The gateway switch is OFF until a payment gateway is
   // wired in: invoices are then paid by screenshot proof and an admin marks them paid.
@@ -1546,8 +1637,8 @@ model SiteSettings {
   invoiceTaxLabel         String   @default("Tax")
   // Who the invoice is from (shown on the printable invoice and in emails). All optional.
   invoiceIssuerName       String   @default("BattleKrypt")
-  invoiceIssuerDetails    String?  // address, contact, tax / NTN number: one per line
-  invoiceFooterNote       String?  // e.g. "Thank you for your business"
+  invoiceIssuerDetails    String? // address, contact, tax / NTN number: one per line
+  invoiceFooterNote       String? // e.g. "Thank you for your business"
   // Automatic renewal invoices: how many days before a paid plan ends the invoice is created.
   renewalInvoicesEnabled  Boolean  @default(true)
   renewalLeadDays         Int      @default(7)
@@ -1727,21 +1818,21 @@ enum PlanAudience {
 // Limits are convenience/cosmetic only; free plans never gate anything
 // competitive (joining, rating, tier eligibility).
 model Plan {
-  code          String       @id // e.g. "organizer_free", "club_pro"
-  audience      PlanAudience
-  name          String
-  isPaid        Boolean      @default(false)
-  priceAmount   Decimal?     @db.Decimal(14, 2)
-  priceCurrency String?
-  durationDays  Int          @default(30)
-  limits        Json         @default("{}")
+  code             String       @id // e.g. "organizer_free", "club_pro"
+  audience         PlanAudience
+  name             String
+  isPaid           Boolean      @default(false)
+  priceAmount      Decimal?     @db.Decimal(14, 2)
+  priceCurrency    String?
+  durationDays     Int          @default(30)
+  limits           Json         @default("{}")
   // Refundable security deposit (same currency as the price). Only applies
   // when SiteSettings.depositEnabled is on. Never includes fees or tax.
-  depositAmount Decimal?     @db.Decimal(14, 2)
+  depositAmount    Decimal?     @db.Decimal(14, 2)
   // Admin-defined extra fields (PlanField): { [fieldId]: value }. Display-only.
-  extras        Json         @default("{}")
-  isActive      Boolean      @default(true)
-  sortOrder     Int          @default(0)
+  extras           Json         @default("{}")
+  isActive         Boolean      @default(true)
+  sortOrder        Int          @default(0)
   // Set for a plan made for ONE account (a custom quote): only that user sees it on the plans page
   // and can buy it. Null = a normal public plan.
   privateForUserId String?
@@ -1764,19 +1855,19 @@ enum PlanRequestStatus {
 // An account asks to move to a paid plan and uploads payment proof (same
 // screenshot-proof flow as club registration). An admin approves or rejects.
 model PlanRequest {
-  id         String            @id @default(uuid())
-  userId     String
-  user       User              @relation(fields: [userId], references: [id])
-  audience   PlanAudience
-  planCode   String
-  plan       Plan              @relation(fields: [planCode], references: [code])
-  proofUrl   String
+  id               String            @id @default(uuid())
+  userId           String
+  user             User              @relation(fields: [userId], references: [id])
+  audience         PlanAudience
+  planCode         String
+  plan             Plan              @relation(fields: [planCode], references: [code])
+  proofUrl         String
   paymentReference String? // the transaction ID the payer typed
   // Refundable deposit the requester was told to include with this payment.
-  depositAmount Decimal? @db.Decimal(14, 2)
-  status     PlanRequestStatus @default(pending)
-  adminNote  String?
-  reviewedAt DateTime?
+  depositAmount    Decimal?          @db.Decimal(14, 2)
+  status           PlanRequestStatus @default(pending)
+  adminNote        String?
+  reviewedAt       DateTime?
 
   createdAt DateTime @default(now())
 
@@ -2211,7 +2302,6 @@ model Penalty {
   @@index([tournamentId, createdAt])
 }
 
-
 // ------------------------------------------------------------
 // PAYOUT METHOD — how a player wants to be paid when they win a prize. Saved once,
 // changeable. For a player under 18 it is the PARENT/GUARDIAN's account (entered by
@@ -2230,18 +2320,17 @@ model PlayerPayoutMethod {
   playerId String        @unique
   player   PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
-  payee     PayoutPayee @default(self)
+  payee      PayoutPayee @default(self)
   // Whose account it is, as written by whoever entered it (the player, or the guardian).
-  payeeName String
+  payeeName  String
   // "JazzCash", "Bank transfer", "PayPal", "In-game ID" ...
-  method    String
+  method     String
   // Encrypted account number / IBAN / username / notes.
-  detailsEnc String @db.Text
+  detailsEnc String      @db.Text
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
-
 
 // ------------------------------------------------------------
 // CONSENT CASE — a guardian withdrew consent for a player who is already playing in a
@@ -2274,7 +2363,6 @@ model ConsentCase {
   @@index([status, createdAt])
 }
 
-
 // ------------------------------------------------------------
 // ORGANIZER TRUST: starter limits + winner-confirmed payouts
 // ------------------------------------------------------------
@@ -2287,32 +2375,32 @@ model ConsentCase {
 
 enum PayoutStatus {
   paid_by_organizer // organizer says they paid; winner hasn't answered
-  confirmed         // winner (or an admin) confirmed receipt
-  disputed          // winner says they were NOT paid
+  confirmed // winner (or an admin) confirmed receipt
+  disputed // winner says they were NOT paid
 }
 
 model PrizePayout {
-  id             String       @id @default(uuid())
-  tournamentId   String
-  tournament     Tournament   @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  id              String        @id @default(uuid())
+  tournamentId    String
+  tournament      Tournament    @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   // A payout is either for a PLACEMENT (registrationId) or for a special AWARD
   // (awardId + recipientUserId, since an award goes to one player, not a team).
-  registrationId String?       @unique
-  registration   Registration? @relation(fields: [registrationId], references: [id], onDelete: Cascade)
-  awardId        String?       @unique
-  award          PrizeAward?   @relation(fields: [awardId], references: [id], onDelete: SetNull)
+  registrationId  String?       @unique
+  registration    Registration? @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  awardId         String?       @unique
+  award           PrizeAward?   @relation(fields: [awardId], references: [id], onDelete: SetNull)
   recipientUserId String?
   // Non-cash prize text for awards (amount is 0 for a non-cash-only award).
-  description    String?
+  description     String?
 
   amount   Decimal @db.Decimal(14, 2)
   currency String
 
-  status             PayoutStatus @default(paid_by_organizer)
-  organizerMarkedAt  DateTime     @default(now())
-  winnerRespondedAt  DateTime?
-  winnerNote         String?
-  adminNote          String?
+  status            PayoutStatus @default(paid_by_organizer)
+  organizerMarkedAt DateTime     @default(now())
+  winnerRespondedAt DateTime?
+  winnerNote        String?
+  adminNote         String?
 
   @@index([tournamentId])
   @@index([status])
@@ -2321,26 +2409,25 @@ model PrizePayout {
 // Single row (id "default"), created on first read. Admin edits it at
 // /admin/organizer-trust.
 model OrganizerTrustConfig {
-  id                    String   @id @default("default")
-  starterMaxEntryFeeUsd Decimal  @default(5) @db.Decimal(10, 2)
-  starterMaxPrizeUsd    Decimal  @default(100) @db.Decimal(10, 2)
-  starterMaxPaidEntrants Int     @default(50)
-  graduationEvents      Int      @default(3)
+  id                      String   @id @default("default")
+  starterMaxEntryFeeUsd   Decimal  @default(5) @db.Decimal(10, 2)
+  starterMaxPrizeUsd      Decimal  @default(100) @db.Decimal(10, 2)
+  starterMaxPaidEntrants  Int      @default(50)
+  graduationEvents        Int      @default(3)
   // Days after completion before an unpaid/unconfirmed payout puts the
   // organizer on hold, and before an unanswered "I paid" is treated as accepted.
-  payoutGraceDays       Int      @default(7)
+  payoutGraceDays         Int      @default(7)
   // Distinct players reporting an organizer (last 30 days) before its paid events are paused.
-  reportPauseThreshold  Int      @default(3)
+  reportPauseThreshold    Int      @default(3)
   // Identity documents (see IdentityVerification): the MOST days the photos of
   // an approved check are kept (they go sooner once the organizer has built a
   // track record), how long a rejected one's are kept, and how long an
   // approval stays valid.
-  idRetentionDays         Int    @default(365)
-  idRejectedRetentionDays Int    @default(7)
-  idValidityMonths        Int    @default(24)
-  updatedAt             DateTime @updatedAt
+  idRetentionDays         Int      @default(365)
+  idRejectedRetentionDays Int      @default(7)
+  idValidityMonths        Int      @default(24)
+  updatedAt               DateTime @updatedAt
 }
-
 
 // ------------------------------------------------------------
 // PLAN CUSTOM FIELDS (admin-defined, display-only)
@@ -2372,11 +2459,11 @@ enum DepositStatus {
 }
 
 model SecurityDeposit {
-  id          String           @id @default(uuid())
-  organizerId String
-  organizer   OrganizerProfile @relation(fields: [organizerId], references: [id])
-  planCode    String
-  planRequestId String?        @unique
+  id            String           @id @default(uuid())
+  organizerId   String
+  organizer     OrganizerProfile @relation(fields: [organizerId], references: [id])
+  planCode      String
+  planRequestId String?          @unique
 
   amount   Decimal @db.Decimal(14, 2)
   currency String
@@ -2394,7 +2481,6 @@ model SecurityDeposit {
   @@index([organizerId, status])
   @@index([status, refundEligibleAt])
 }
-
 
 // ------------------------------------------------------------
 // TOURNAMENT LOCK + ADMIN CHANGE REQUESTS
@@ -2418,13 +2504,13 @@ enum ChangeStatus {
 }
 
 model TournamentChangeRequest {
-  id           String     @id @default(uuid())
-  tournamentId String
-  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  id            String     @id @default(uuid())
+  tournamentId  String
+  tournament    Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   requestedById String
-  kind         ChangeKind
-  details      String
-  payload      Json?
+  kind          ChangeKind
+  details       String
+  payload       Json?
 
   status       ChangeStatus @default(pending)
   adminNote    String?
@@ -2435,7 +2521,6 @@ model TournamentChangeRequest {
   @@index([tournamentId])
   @@index([status])
 }
-
 
 // Extra awards on top of the placement split (PrizeTier): "Final MVP",
 // "Best IGL", "Best rookie"… An award has a cash amount (counts toward the
@@ -2463,7 +2548,6 @@ enum PlayStyle {
   casual
   competitive
 }
-
 
 // ------------------------------------------------------------
 // ORGANIZER IDENTITY VERIFICATION
@@ -2552,9 +2636,9 @@ model IdentityVerification {
 
 enum ReportKind {
   rejected_after_paying // paid, but was rejected
-  not_delivered         // the event didn't happen or the organizer vanished
-  refund_not_received   // event cancelled, no refund
-  misleading            // fake or misleading event
+  not_delivered // the event didn't happen or the organizer vanished
+  refund_not_received // event cancelled, no refund
+  misleading // fake or misleading event
   other
 }
 
@@ -2627,7 +2711,6 @@ model RateLimitBucket {
   @@id([keyHash, bucket])
   @@index([expiresAt])
 }
-
 
 // ------------------------------------------------------------
 // INVOICES + ADMIN PAYMENT METHODS
@@ -2717,7 +2800,7 @@ model Invoice {
   organizerId String
   organizer   OrganizerProfile @relation(fields: [organizerId], references: [id])
   // The account that pays (the organization's owner).
-  userId String
+  userId      String
 
   status   InvoiceStatus @default(unpaid)
   source   InvoiceSource @default(admin_manual)
@@ -2734,12 +2817,12 @@ model Invoice {
   gatewayFee Decimal @default(0) @db.Decimal(14, 2)
   total      Decimal @db.Decimal(14, 2)
 
-  issuedAt  DateTime  @default(now())
-  dueDate   DateTime?
+  issuedAt         DateTime  @default(now())
+  dueDate          DateTime?
   // For a renewal invoice: the plan end date it renews. Makes creating renewals safe to repeat.
   renewalForExpiry DateTime?
-  note      String?
-  createdById String?
+  note             String?
+  createdById      String?
 
   // Proof of payment the organization uploaded (while the gateway is off).
   proofUrl          String?
@@ -2749,14 +2832,14 @@ model Invoice {
   proofRejectedNote String?
 
   // Set when an admin marks it paid.
-  paidAt          DateTime?
-  paidAmount      Decimal?       @db.Decimal(14, 2)
-  paidMethodId    String?
-  paidMethod      PaymentMethod? @relation(fields: [paidMethodId], references: [id])
-  paidMethodName  String? // kept even if the method is later edited or removed
-  paidReference   String?
-  paidById        String?
-  paidNote        String?
+  paidAt         DateTime?
+  paidAmount     Decimal?       @db.Decimal(14, 2)
+  paidMethodId   String?
+  paidMethod     PaymentMethod? @relation(fields: [paidMethodId], references: [id])
+  paidMethodName String? // kept even if the method is later edited or removed
+  paidReference  String?
+  paidById       String?
+  paidNote       String?
 
   cancelledAt DateTime?
   cancelNote  String?
@@ -2765,7 +2848,7 @@ model Invoice {
   waivedNote String?
   waivedById String?
 
-  lines InvoiceLine[]
+  lines           InvoiceLine[]
   gatewayPayments GatewayPayment[]
 
   createdAt DateTime @default(now())
@@ -2778,19 +2861,19 @@ model Invoice {
 }
 
 model InvoiceLine {
-  id        String          @id @default(uuid())
-  invoiceId String
-  invoice   Invoice         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  kind      InvoiceLineKind
+  id          String          @id @default(uuid())
+  invoiceId   String
+  invoice     Invoice         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  kind        InvoiceLineKind
   description String
-  quantity  Int     @default(1)
-  unitAmount Decimal @db.Decimal(14, 2)
-  amount    Decimal @db.Decimal(14, 2)
+  quantity    Int             @default(1)
+  unitAmount  Decimal         @db.Decimal(14, 2)
+  amount      Decimal         @db.Decimal(14, 2)
   // A refundable line (security deposit) is held for the organization: it is not income.
-  refundable Boolean @default(false)
+  refundable  Boolean         @default(false)
   // Forgiven by an admin: `amount` is 0 and `unitAmount` keeps the original figure.
-  waived    Boolean @default(false)
-  sortOrder Int     @default(0)
+  waived      Boolean         @default(false)
+  sortOrder   Int             @default(0)
 
   @@index([invoiceId])
 }
@@ -2800,7 +2883,6 @@ model InvoiceCounter {
   year Int @id
   last Int @default(0)
 }
-
 
 // ------------------------------------------------------------
 // ADMIN LEDGER: EXPENSES
@@ -2818,14 +2900,14 @@ enum ExpenseCategory {
 }
 
 model Expense {
-  id       String          @id @default(uuid())
-  date     DateTime // the day it was paid (00:00 UTC)
-  category ExpenseCategory
-  title    String
-  vendor   String?
-  amount   Decimal         @db.Decimal(14, 2)
-  currency String
-  note     String?
+  id         String          @id @default(uuid())
+  date       DateTime // the day it was paid (00:00 UTC)
+  category   ExpenseCategory
+  title      String
+  vendor     String?
+  amount     Decimal         @db.Decimal(14, 2)
+  currency   String
+  note       String?
   receiptUrl String?
 
   voidedAt   DateTime?
@@ -2839,7 +2921,6 @@ model Expense {
   @@index([date])
   @@index([category, date])
 }
-
 
 // ------------------------------------------------------------
 // PROOF FINGERPRINTS (Phase 7: duplicate-screenshot detection)
@@ -2855,9 +2936,9 @@ model Expense {
 enum ProofKind {
   registration // a player/team entry fee, reviewed by the organizer
   plan_request // an upgrade to a paid plan, reviewed by an admin
-  invoice      // an invoice payment, reviewed by an admin
-  club_fee     // a club's paid-plan fee, reviewed by an admin
-  donation     // a donation to the community fund, reviewed by an admin
+  invoice // an invoice payment, reviewed by an admin
+  club_fee // a club's paid-plan fee, reviewed by an admin
+  donation // a donation to the community fund, reviewed by an admin
 }
 
 model ProofFingerprint {
@@ -2875,7 +2956,6 @@ model ProofFingerprint {
   @@index([reference])
 }
 
-
 // ------------------------------------------------------------
 // PAYMENT DISPUTES (Phase 7.2)
 // ------------------------------------------------------------
@@ -2887,35 +2967,35 @@ model ProofFingerprint {
 
 enum PaymentDisputeKind {
   rejected_after_paying // paid, then rejected or ignored
-  no_room_details       // approved, but never got the room/venue details
-  event_not_held        // cancelled, or never took place
-  wrong_amount          // charged or accepted the wrong amount
-  fake_proof            // opened by the ORGANIZER: the proof looks fake
+  no_room_details // approved, but never got the room/venue details
+  event_not_held // cancelled, or never took place
+  wrong_amount // charged or accepted the wrong amount
+  fake_proof // opened by the ORGANIZER: the proof looks fake
 }
 
 enum PaymentDisputeStatus {
   awaiting_response // the other side has RESPONSE_HOURS to answer
-  awaiting_admin    // answered, or the time passed: an admin decides
+  awaiting_admin // answered, or the time passed: an admin decides
   resolved
 }
 
 enum PaymentDisputeOutcome {
-  for_payer     // the payer is right (a refund is ordered unless the case was fake_proof)
+  for_payer // the payer is right (a refund is ordered unless the case was fake_proof)
   for_organizer // the organizer is right
 }
 
 model PaymentDispute {
-  id             String           @id @default(uuid())
-  registrationId String
-  registration   Registration     @relation(fields: [registrationId], references: [id], onDelete: Cascade)
-  tournamentId   String
-  organizerId    String
-  payerUserId    String
+  id              String       @id @default(uuid())
+  registrationId  String
+  registration    Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  tournamentId    String
+  organizerId     String
+  payerUserId     String
   organizerUserId String
 
-  kind             PaymentDisputeKind
-  openedByUserId   String
-  reason           String
+  kind               PaymentDisputeKind
+  openedByUserId     String
+  reason             String
   openerEvidenceUrls String[]
 
   responderNote         String?
@@ -2931,12 +3011,12 @@ model PaymentDispute {
   resolvedAt     DateTime?
 
   // Refund tracking (only when the payer won a payer-side dispute).
-  refundAmount       Decimal? @db.Decimal(14, 2) // null = the full entry fee
-  refundCurrency     String?
-  refundDueAt        DateTime?
-  refundSentAt       DateTime? // the organizer says it has paid
-  refundReceivedAt   DateTime? // the payer confirms
-  refundContestedAt  DateTime? // the payer says it never arrived
+  refundAmount      Decimal?  @db.Decimal(14, 2) // null = the full entry fee
+  refundCurrency    String?
+  refundDueAt       DateTime?
+  refundSentAt      DateTime? // the organizer says it has paid
+  refundReceivedAt  DateTime? // the payer confirms
+  refundContestedAt DateTime? // the payer says it never arrived
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -2968,17 +3048,17 @@ enum DonationCampaignStatus {
 // A donation drive an admin opens (e.g. "Prize pool for the Ramadan Cup"). Gifts with no campaign
 // go to the general fund.
 model DonationCampaign {
-  id          String  @id @default(uuid())
-  slug        String  @unique
-  title       String
-  description String
-  goalAmount  Decimal? @db.Decimal(14, 2)
-  currency    String
-  endsAt      DateTime?
-  status      DonationCampaignStatus @default(active)
+  id           String                 @id @default(uuid())
+  slug         String                 @unique
+  title        String
+  description  String
+  goalAmount   Decimal?               @db.Decimal(14, 2)
+  currency     String
+  endsAt       DateTime?
+  status       DonationCampaignStatus @default(active)
   // Only users and organizations on a paid plan may give. Decided per campaign by an admin.
-  verifiedOnly Boolean @default(false)
-  createdById String
+  verifiedOnly Boolean                @default(false)
+  createdById  String
 
   donations   Donation[]
   allocations FundAllocation[]
@@ -2996,12 +3076,12 @@ model Donation {
   campaignId String?
   campaign   DonationCampaign? @relation(fields: [campaignId], references: [id])
 
-  amount   Decimal @db.Decimal(14, 2)
-  currency String
-  proofUrl String
+  amount    Decimal @db.Decimal(14, 2)
+  currency  String
+  proofUrl  String
   // The transaction ID the donor typed from their payment receipt (see lib/proof-match.ts).
   reference String?
-  message  String?
+  message   String?
   // Hide the donor's name on the public supporters list.
   anonymous Boolean @default(false)
 
@@ -3019,14 +3099,14 @@ model Donation {
 
 // How the fund was used: an admin records each use (a prize pool, a giveaway, running costs).
 model FundAllocation {
-  id           String            @id @default(uuid())
-  amount       Decimal           @db.Decimal(14, 2)
-  currency     String
-  purpose      String
-  campaignId   String?
-  campaign     DonationCampaign? @relation(fields: [campaignId], references: [id])
-  tournamentId String?
-  tournament   Tournament?       @relation(fields: [tournamentId], references: [id])
+  id            String            @id @default(uuid())
+  amount        Decimal           @db.Decimal(14, 2)
+  currency      String
+  purpose       String
+  campaignId    String?
+  campaign      DonationCampaign? @relation(fields: [campaignId], references: [id])
+  tournamentId  String?
+  tournament    Tournament?       @relation(fields: [tournamentId], references: [id])
   allocatedById String
 
   createdAt DateTime @default(now())
@@ -3035,7 +3115,6 @@ model FundAllocation {
   @@index([campaignId])
   @@index([tournamentId])
 }
-
 
 // ------------------------------------------------------------
 // TAX PAID TO THE AUTHORITY
@@ -3052,15 +3131,15 @@ enum TaxPaymentType {
 }
 
 model TaxPayment {
-  id        String         @id @default(uuid())
-  date      DateTime // the day it was paid (00:00 UTC)
-  type      TaxPaymentType
-  amount    Decimal        @db.Decimal(14, 2)
-  currency  String
-  authority String? // e.g. FBR, PRA
-  reference String? // challan / payment slip number
+  id         String         @id @default(uuid())
+  date       DateTime // the day it was paid (00:00 UTC)
+  type       TaxPaymentType
+  amount     Decimal        @db.Decimal(14, 2)
+  currency   String
+  authority  String? // e.g. FBR, PRA
+  reference  String? // challan / payment slip number
   periodNote String? // what it covers, e.g. "Sales tax, October 2026"
-  note      String?
+  note       String?
   receiptUrl String?
 
   voidedAt   DateTime?
@@ -3078,13 +3157,13 @@ model TaxPayment {
 // One row per erased account: proof that the erasure happened and what it covered. Holds NO
 // personal data (the user id is just an anonymous id once the account is erased).
 model AccountErasure {
-  id          String   @id @default(uuid())
-  userId      String
-  requestedAt DateTime?
-  erasedAt    DateTime @default(now())
-  filesRemoved Int     @default(0)
-  filesKept    Int     @default(0) // financial records kept for the legal retention period
-  note        String?
+  id           String    @id @default(uuid())
+  userId       String
+  requestedAt  DateTime?
+  erasedAt     DateTime  @default(now())
+  filesRemoved Int       @default(0)
+  filesKept    Int       @default(0) // financial records kept for the legal retention period
+  note         String?
 
   @@index([userId])
 }
@@ -3112,16 +3191,16 @@ model GatewayPayment {
 
   // The gateway's own status: created (ours), waiting, confirming, confirmed, sending,
   // partially_paid, finished, failed, refunded, expired.
-  status       String   @default("created")
-  payCurrency  String?
-  payAmount    Decimal? @db.Decimal(28, 12)
-  actuallyPaid Decimal? @db.Decimal(28, 12)
+  status          String   @default("created")
+  payCurrency     String?
+  payAmount       Decimal? @db.Decimal(28, 12)
+  actuallyPaid    Decimal? @db.Decimal(28, 12)
   // What the gateway says will reach our wallet after its fees (used to spot fees we'd be absorbing).
   outcomeAmount   Decimal? @db.Decimal(28, 12)
   outcomeCurrency String?
 
   // Something an admin has to look at: a part payment, a refund, or an amount that didn't match.
-  needsReview Boolean @default(false)
+  needsReview Boolean   @default(false)
   reviewNote  String?
   settledAt   DateTime?
 
@@ -3223,7 +3302,7 @@ model Giveaway {
   endsAt       DateTime
 
   // Only users and organizations on a paid plan may enter. Set by an admin.
-  verifiedOnly Boolean @default(false)
+  verifiedOnly Boolean     @default(false)
   // Optional: entrants must have an approved entry in this tournament.
   tournamentId String?
   tournament   Tournament? @relation(fields: [tournamentId], references: [id])
@@ -3329,23 +3408,23 @@ model Feedback {
 // per-day counts of views and clicks. See lib/services/ads.ts.
 // ------------------------------------------------------------
 model AdCampaign {
-  id           String   @id @default(uuid())
+  id           String        @id @default(uuid())
   name         String // internal label
   advertiser   String // who is paying
   imageUrl     String // public https banner
   linkUrl      String // https page the banner opens
   altText      String
   placements   String[] // browse | tournament_detail | dashboard
-  audience     String   @default("all") // all | player | organizer
-  startsAt     DateTime @default(now())
+  audience     String        @default("all") // all | player | organizer
+  startsAt     DateTime      @default(now())
   endsAt       DateTime?
-  active       Boolean  @default(true)
-  weight       Int      @default(1) // 1-10: a campaign with weight 3 is shown 3x as often as weight 1
-  paidAmount   Decimal? @db.Decimal(14, 2) // what the advertiser paid (for your records)
+  active       Boolean       @default(true)
+  weight       Int           @default(1) // 1-10: a campaign with weight 3 is shown 3x as often as weight 1
+  paidAmount   Decimal?      @db.Decimal(14, 2) // what the advertiser paid (for your records)
   paidCurrency String?
   createdById  String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
   stats        AdDailyStat[]
 
   @@index([active, startsAt])
@@ -3469,22 +3548,22 @@ enum SessionChoice {
 }
 
 model SeriesBooking {
-  id              String        @id @default(uuid())
-  seriesId        String
-  series          ScrimSeries   @relation(fields: [seriesId], references: [id])
-  userId          String // the payer
-  clubTeamId      String? // set when a club's team booked
-  paymentProofUrl String?
+  id               String         @id @default(uuid())
+  seriesId         String
+  series           ScrimSeries    @relation(fields: [seriesId], references: [id])
+  userId           String // the payer
+  clubTeamId       String? // set when a club's team booked
+  paymentProofUrl  String?
   paymentReference String?
-  feePerSession   Decimal?      @db.Decimal(14, 2)
-  currency        String?
-  sessionCount    Int
-  discountPercent Int           @default(0) // the tier that applied
-  totalAmount     Decimal?      @db.Decimal(14, 2) // what the payer pays for the whole booking
-  status          BookingStatus @default(pending)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  registrations   Registration[]
+  feePerSession    Decimal?       @db.Decimal(14, 2)
+  currency         String?
+  sessionCount     Int
+  discountPercent  Int            @default(0) // the tier that applied
+  totalAmount      Decimal?       @db.Decimal(14, 2) // what the payer pays for the whole booking
+  status           BookingStatus  @default(pending)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  registrations    Registration[]
 
   @@index([seriesId, status])
   @@index([userId])
