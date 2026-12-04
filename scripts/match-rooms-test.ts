@@ -1,8 +1,9 @@
 // Pure checks for lib/match-rooms.ts (no database). Run: npx tsx scripts/match-rooms-test.ts
 import {
-  checkRoomEdit, credentialsServable, expiresAt, hasCredentials, matchRoomPhase, secondsUntil,
-  validExpiryMinutes, type MatchRoomLike,
+  checkRoomEdit, credentialsServable, expiresAt, hasCredentials, matchRoomPhase, phaseOf, roomVisibleToGroup,
+  secondsUntil, validExpiryMinutes, type MatchRoomLike,
 } from "../lib/match-rooms";
+import { formatCountdown } from "../lib/match-room-countdown";
 
 let fails = 0;
 const ok = (name: string, cond: boolean) => { console.log(`${cond ? "PASS" : "FAIL"} ${name}`); if (!cond) fails++; };
@@ -66,6 +67,26 @@ ok("a new reveal time that is still in the past -> rejected",
 ok("forfeited room can't be edited", checkRoomEdit(room({ state: "forfeited" }), { revealAt: t("22:00") }, t("20:00")) === "room_closed");
 ok("bad expiry rejected", checkRoomEdit(room(), { expiryMinutes: 60 }, t("20:00")) === "bad_expiry");
 ok("good expiry accepted", checkRoomEdit(room(), { expiryMinutes: 10 }, t("20:00")) === null);
+
+// the player's screen derives the phase from plain facts: same answers as the server
+ok("phaseOf: countdown", phaseOf("active", true, t("21:15"), t("21:30"), t("21:00")) === "countdown");
+ok("phaseOf: awaiting when nothing set", phaseOf("active", false, t("21:15"), t("21:30"), t("21:16")) === "awaiting");
+ok("phaseOf: live at the reveal second", phaseOf("active", true, t("21:15"), t("21:30"), t("21:15")) === "live");
+ok("phaseOf: expired at the expiry second", phaseOf("active", true, t("21:15"), t("21:30"), t("21:30")) === "expired");
+ok("phaseOf: forfeited beats everything", phaseOf("forfeited", true, t("21:15"), t("21:30"), t("21:20")) === "forfeited");
+
+// a team only sees its own group's rooms (plus rooms with no group)
+ok("same group sees the room", roomVisibleToGroup("A", "A"));
+ok("other group does not", !roomVisibleToGroup("A", "B"));
+ok("ungrouped room is for everyone", roomVisibleToGroup(null, "B") && roomVisibleToGroup(null, null));
+ok("no group yet can't see a grouped room", !roomVisibleToGroup("A", null));
+
+// countdown text: 15:00, 14:59 ... 00:00
+ok("900s -> 15:00", formatCountdown(900) === "15:00");
+ok("899s -> 14:59", formatCountdown(899) === "14:59");
+ok("7s -> 00:07", formatCountdown(7) === "00:07");
+ok("0 and negatives -> 00:00", formatCountdown(0) === "00:00" && formatCountdown(-5) === "00:00");
+ok("3900s -> 1:05:00", formatCountdown(3900) === "1:05:00");
 
 if (fails) { console.log(`\n${fails} FAILED`); process.exit(1); }
 console.log("\nAll match-room rule checks passed.");

@@ -36,13 +36,32 @@ export function expiresAt(r: Pick<MatchRoomLike, "revealAt" | "expiryMinutes">):
   return r.revealAt ? new Date(r.revealAt.getTime() + r.expiryMinutes * 60_000) : null;
 }
 
+/** The phase from plain facts, so the server and the player's screen share one definition. */
+export function phaseOf(
+  state: MatchRoomLike["state"],
+  credentialsSet: boolean,
+  revealAt: Date | null,
+  expires: Date | null,
+  now: Date
+): MatchRoomPhase {
+  if (state === "forfeited") return "forfeited";
+  if (state === "completed") return "completed";
+  if (!revealAt) return "not_scheduled";
+  if (now < revealAt) return "countdown";
+  if (!credentialsSet) return "awaiting";
+  return now < expires! ? "live" : "expired";
+}
+
 export function matchRoomPhase(r: MatchRoomLike, now: Date): MatchRoomPhase {
-  if (r.state === "forfeited") return "forfeited";
-  if (r.state === "completed") return "completed";
-  if (!r.revealAt) return "not_scheduled";
-  if (now < r.revealAt) return "countdown";
-  if (!hasCredentials(r)) return "awaiting";
-  return now < expiresAt(r)! ? "live" : "expired";
+  return phaseOf(r.state, hasCredentials(r), r.revealAt, expiresAt(r), now);
+}
+
+/**
+ * A team sees the matches of ITS group, plus matches that belong to no group (a session without
+ * groups, where everyone plays everything). Other groups' rooms are never listed or served.
+ */
+export function roomVisibleToGroup(roomGroupId: string | null, viewerGroupId: string | null): boolean {
+  return roomGroupId === null || roomGroupId === viewerGroupId;
 }
 
 /** The one question the server asks before it returns an ID and password. */
