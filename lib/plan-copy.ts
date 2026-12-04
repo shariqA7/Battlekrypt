@@ -47,6 +47,8 @@ export function describeLimits(audience: PlanAudience, l: Limits): string[] {
       : `Challenge prizes up to $${l.maxChallengePrizeUsd}`
   );
   if (audience === "organizer") {
+    const rooms = (l as { maxRoomsPerGroup: number | null }).maxRoomsPerGroup;
+    out.push(rooms === null ? "Unlimited rooms per session" : `Up to ${rooms} room${rooms === 1 ? "" : "s"} per session`);
     const g = (l as { maxGiveawaysPerMonth: number | null }).maxGiveawaysPerMonth;
     out.push(g === null ? "Run unlimited giveaways" : `Run ${g} giveaway${g === 1 ? "" : "s"} per month`);
     const sl = l as { maxScrimSeries: number | null; maxSeriesDays: number | null; maxSlotsPerDay: number | null };

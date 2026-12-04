@@ -9,8 +9,9 @@
 
 import { prisma } from "@/lib/prisma";
 import { resolvePlan } from "@/lib/plans";
+import { roomLimitMessage, roomLimitReached } from "@/lib/match-rooms";
 
-export type PlanLimitCode = "tournament_limit" | "game_limit" | "template_limit";
+export type PlanLimitCode = "tournament_limit" | "game_limit" | "template_limit" | "room_limit";
 
 export class PlanLimitError extends Error {
   readonly code: PlanLimitCode;
@@ -21,7 +22,14 @@ export class PlanLimitError extends Error {
   }
 }
 
-type OrganizerPlanHolder = { id: string; planCode: string; planExpiresAt: Date | null };
+type OrganizerPlanHolder = {
+  id: string;
+  planCode: string;
+  planExpiresAt: Date | null;
+  nextPlanCode?: string | null;
+  nextPlanStartsAt?: Date | null;
+  nextPlanDays?: number | null;
+};
 
 // Start of the current calendar month, UTC. (Server-side and timezone-free
 // on purpose: "per month" resets at the same instant for everyone.)
@@ -99,4 +107,20 @@ export async function checkOrganizerCanSaveTemplate(organizer: OrganizerPlanHold
     }. Upgrade to save more.`;
   }
   return null;
+}
+
+// Throws PlanLimitError if the group (or the session, when it has no groups) already has as many match
+// rooms as this organizer's plan allows. It only blocks ADDING: rooms made under a bigger plan stay.
+export async function assertOrganizerCanAddRoom(
+  organizer: OrganizerPlanHolder,
+  scope: { tournamentId: string; groupId: string | null }
+) {
+  const { limits } = await resolvePlan("organizer", organizer);
+  if (limits.maxRoomsPerGroup === null) return;
+  const existing = await prisma.matchRoom.count({
+    where: { tournamentId: scope.tournamentId, groupId: scope.groupId },
+  });
+  if (roomLimitReached(limits.maxRoomsPerGroup, existing)) {
+    throw new PlanLimitError("room_limit", roomLimitMessage(limits.maxRoomsPerGroup));
+  }
 }

@@ -1,8 +1,12 @@
 // Pure checks for lib/match-rooms.ts (no database). Run: npx tsx scripts/match-rooms-test.ts
 import {
   canDeleteRoom, checkRoomEdit, credentialsServable, dropUnchanged, expiresAt, hasCredentials, matchRoomPhase,
-  needsDetails, phaseOf, roomVisibleToGroup, secondsUntil, validExpiryMinutes, type MatchRoomLike,
+  needsDetails, phaseOf, roomLimitMessage, roomLimitReached, roomVisibleToGroup, secondsUntil, validExpiryMinutes,
+  type MatchRoomLike,
 } from "../lib/match-rooms";
+import { LIMIT_KEYS, parseLimits, validateLimitsInput } from "../lib/plan-limits";
+import { describeLimits } from "../lib/plan-copy";
+import { LIMIT_LABELS } from "../lib/plan-limit-labels";
 import { parseBulkReveal, parseRoomInput } from "../lib/match-room-input";
 import { formatCountdown } from "../lib/match-room-countdown";
 
@@ -144,6 +148,32 @@ ok("bulk: exact time with a group", bulkB.ok && bulkB.revealAt?.toISOString() ==
 ok("bulk: both given is refused", !parseBulkReveal({ minutesBeforeStart: 15, revealAt: "2026-12-05T19:45:00.000Z" }).ok);
 ok("bulk: neither given is refused", !parseBulkReveal({}).ok);
 ok("bulk: 0 and 721 minutes are refused", !parseBulkReveal({ minutesBeforeStart: 0 }).ok && !parseBulkReveal({ minutesBeforeStart: 721 }).ok);
+
+// plan limit: rooms per group (Free 3, Basic 4, Pro 6, Business unlimited)
+ok("limit 3: the 3rd room still fits, the 4th does not", !roomLimitReached(3, 2) && roomLimitReached(3, 3));
+ok("limit 6 (Pro): 5 rooms fit, 6 do not", !roomLimitReached(6, 5) && roomLimitReached(6, 6));
+ok("unlimited never stops", !roomLimitReached(null, 500));
+ok("limit 0 means none", roomLimitReached(0, 0));
+ok("a downgrade keeps old rooms: 8 rooms under a limit of 3 just blocks adding", roomLimitReached(3, 8));
+ok("message names the limit", roomLimitMessage(4).includes("4 rooms") && roomLimitMessage(1).includes("1 room "));
+ok("message for 0", roomLimitMessage(0).includes("doesn't include"));
+ok("the key exists and is a 'limit' (empty = unlimited)", LIMIT_KEYS.organizer.maxRoomsPerGroup === "limit");
+ok("the admin form has a label for it", LIMIT_LABELS.maxRoomsPerGroup?.kind === "limit");
+ok("a free plan row without the key falls back to 3", (parseLimits("organizer", {}, false) as { maxRoomsPerGroup: number | null }).maxRoomsPerGroup === 3);
+ok("a paid row without the key falls back to 4, never unlimited", (parseLimits("organizer", {}, true) as { maxRoomsPerGroup: number | null }).maxRoomsPerGroup === 4);
+ok("null (unlimited) and 6 are kept as written",
+  (parseLimits("organizer", { maxRoomsPerGroup: null }, true) as { maxRoomsPerGroup: number | null }).maxRoomsPerGroup === null &&
+  (parseLimits("organizer", { maxRoomsPerGroup: 6 }, true) as { maxRoomsPerGroup: number | null }).maxRoomsPerGroup === 6);
+ok("a bad value (-1) falls back to the default", (parseLimits("organizer", { maxRoomsPerGroup: -1 }, false) as { maxRoomsPerGroup: number | null }).maxRoomsPerGroup === 3);
+{
+  const full = { ...(parseLimits("organizer", {}, true) as Record<string, number | boolean | null>) };
+  ok("the admin edit accepts the new field", validateLimitsInput("organizer", { ...full, maxRoomsPerGroup: 6 }).ok);
+  ok("the admin edit accepts empty = unlimited", validateLimitsInput("organizer", { ...full, maxRoomsPerGroup: null }).ok);
+  ok("the admin edit rejects 2.5 rooms", !validateLimitsInput("organizer", { ...full, maxRoomsPerGroup: 2.5 }).ok);
+  const lines = describeLimits("organizer", { ...full, maxRoomsPerGroup: 6 });
+  ok("the plans page lists it", lines.includes("Up to 6 rooms per session"));
+  ok("the plans page says unlimited", describeLimits("organizer", { ...full, maxRoomsPerGroup: null }).includes("Unlimited rooms per session"));
+}
 
 if (fails) { console.log(`\n${fails} FAILED`); process.exit(1); }
 console.log("\nAll match-room rule checks passed.");

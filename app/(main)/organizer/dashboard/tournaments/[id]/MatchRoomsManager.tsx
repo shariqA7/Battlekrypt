@@ -17,6 +17,8 @@ interface Data {
   game: { id: string; name: string };
   venueType: string;
   maps: MapOption[];
+  /** Rooms per group the plan allows (null = unlimited). */
+  roomLimit: number | null;
   groups: Group[];
   rooms: OrganizerRoomView[];
 }
@@ -190,6 +192,10 @@ export default function MatchRoomsManager({ tournamentId }: { tournamentId: stri
   if (data.venueType === "lan") return null;
 
   const groupLabel = (id: string | null) => data.groups.find((g) => g.id === id)?.label ?? null;
+  const roomsIn = (gid: string | null) => data.rooms.filter((r) => (r.groupId ?? null) === gid).length;
+  const limitFull = (gid: string | null) => data.roomLimit !== null && roomsIn(gid) >= data.roomLimit;
+  const scopeFull = !!form && form.id === null && limitFull(form.groupId || null);
+  const noRoomLeftAnywhere = data.groups.length === 0 && limitFull(null);
   const editing = form?.id ? data.rooms.find((r) => r.id === form.id) ?? null : null;
   const lockedAll = !!editing && (editing.phase === "live" || editing.phase === "expired");
   const bothSet = !!editing?.roomId && !!editing?.roomPassword;
@@ -200,6 +206,11 @@ export default function MatchRoomsManager({ tournamentId }: { tournamentId: stri
       <p className="font-sans text-[12px] text-bk-muted mb-3">
         Each room is one match. Players see the list straight away, and the ID and password appear at the reveal time you set,
         then disappear after the expiry. Once an event has rooms here, players see these instead of the stage room details below.
+        {data.roomLimit !== null && (
+          <>
+            {" "}Your plan allows up to {data.roomLimit} room{data.roomLimit === 1 ? "" : "s"} per {data.groups.length > 0 ? "group" : "session"}.
+          </>
+        )}
       </p>
 
       {error && <p role="alert" className="font-sans text-[12px] text-bk-live mb-2">{error}</p>}
@@ -347,17 +358,30 @@ export default function MatchRoomsManager({ tournamentId }: { tournamentId: stri
             <label className={labelClass} htmlFor="room-password">Password</label>
             <input id="room-password" className={`${inputClass} font-mono`} maxLength={60} disabled={lockedAll} value={form.roomPassword} onChange={(e) => setForm({ ...form, roomPassword: e.target.value })} />
           </div>
+          {scopeFull && (
+            <p role="alert" className="sm:col-span-2 font-sans text-[12px] text-bk-amber">
+              {data.groups.length > 0 && form.groupId ? "This group already has" : "This session already has"} {data.roomLimit} room{data.roomLimit === 1 ? "" : "s"}, the most your plan allows.
+              {data.groups.length > 0 ? " Pick another group, or upgrade your plan for more." : " Upgrade your plan to add more."}
+            </p>
+          )}
           <p className="sm:col-span-2 font-sans text-[11px] text-bk-muted">
             You can add the ID and password later, as long as it&apos;s before the reveal time. If that time passes with nothing entered,
             choose a new, later reveal time and add them together.
           </p>
           <div className="sm:col-span-2 flex gap-2">
-            <button type="button" className={primary} disabled={busy === "save" || lockedAll} onClick={save}>{form.id ? "Save room" : "Add room"}</button>
+            <button type="button" className={primary} disabled={busy === "save" || lockedAll || scopeFull} onClick={save}>{form.id ? "Save room" : "Add room"}</button>
             <button type="button" className={ghost} onClick={() => { setForm(null); setError(null); }}>Cancel</button>
           </div>
         </div>
       ) : (
-        <button type="button" className={ghost} onClick={() => { setError(null); setNotice(null); setForm(blankForm()); }}>+ Add a room</button>
+        <>
+          <button type="button" className={ghost} disabled={noRoomLeftAnywhere} onClick={() => { setError(null); setNotice(null); setForm(blankForm()); }}>+ Add a room</button>
+          {noRoomLeftAnywhere && (
+            <p className="font-sans text-[12px] text-bk-amber mt-2">
+              This session already has {data.roomLimit} room{data.roomLimit === 1 ? "" : "s"}, the most your plan allows. Upgrade your plan to add more.
+            </p>
+          )}
+        </>
       )}
     </section>
   );

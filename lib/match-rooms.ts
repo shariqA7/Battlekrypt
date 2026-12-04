@@ -180,3 +180,15 @@ export function phaseLabel(p: MatchRoomPhase): string {
     default: return "Reveal time not set yet";
   }
 }
+
+/** Whether a group (or a session without groups) already has as many rooms as the plan allows. */
+export function roomLimitReached(limit: number | null, existing: number): boolean {
+  return limit !== null && existing >= limit;
+}
+
+export function roomLimitMessage(limit: number | null): string {
+  if (limit === null) return "";
+  return limit === 0
+    ? "Your plan doesn't include match rooms. Upgrade to add them."
+    : `Your plan allows ${limit} room${limit === 1 ? "" : "s"} per group (or per session when there are no groups). Upgrade to add more.`;
+}

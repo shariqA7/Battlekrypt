@@ -2,6 +2,8 @@
 // rooms that still need an ID and password. The rules (what may change, and when) are in
 // lib/match-rooms.ts; this file checks ownership, looks up maps and groups, and writes.
 import { prisma } from "@/lib/prisma";
+import { resolvePlan } from "@/lib/plans";
+import { assertOrganizerCanAddRoom, PlanLimitError } from "@/lib/services/plan-gates";
 import {
   canDeleteRoom, checkRoomEdit, dropUnchanged, expiresAt, hasCredentials, matchRoomPhase, needsDetails,
   DEFAULT_EXPIRY_MINUTES, type MatchRoomLike, type MatchRoomPhase, type RoomEdit, type RuleError,
@@ -17,7 +19,8 @@ export type RoomError =
   | "map_not_found"
   | "group_not_found"
   | "stage_not_found"
-  | "room_opened";
+  | "room_opened"
+  | "room_limit";
 
 export interface Fail {
   error: RoomError;
@@ -72,6 +75,10 @@ function toView(r: RoomRow, now: Date): OrganizerRoomView {
   };
 }
 
+const PLAN_FIELDS = {
+  id: true, planCode: true, planExpiresAt: true, nextPlanCode: true, nextPlanStartsAt: true, nextPlanDays: true,
+} as const;
+
 async function ownedTournament(organizerId: string, tournamentId: string) {
   return prisma.tournament.findFirst({
     where: { id: tournamentId, organizerId },
@@ -101,6 +108,8 @@ export type ListResult =
         game: { id: string; name: string };
         venueType: string;
         maps: { id: string; name: string; imageUrl: string | null }[];
+        /** Rooms per group the plan allows (null = unlimited). */
+        roomLimit: number | null;
         groups: { id: string; label: string; startAt: string | null }[];
         rooms: OrganizerRoomView[];
       };
@@ -110,6 +119,9 @@ export async function listRoomsForOrganizer(organizerId: string, tournamentId: s
   const t = await ownedTournament(organizerId, tournamentId);
   if (!t) return { error: "not_found" };
   const now = new Date();
+  const profile = await prisma.organizerProfile.findUnique({ where: { id: organizerId }, select: PLAN_FIELDS });
+  if (!profile) return { error: "not_found" };
+  const { limits } = await resolvePlan("organizer", profile);
   const [rooms, groups, maps] = await Promise.all([
     prisma.matchRoom.findMany({ where: { tournamentId }, orderBy: [{ startAt: "asc" }, { number: "asc" }] }),
     prisma.tournamentRoom.findMany({ where: { tournamentId }, orderBy: { number: "asc" }, select: { id: true, number: true, name: true, startAt: true } }),
@@ -121,6 +133,7 @@ export async function listRoomsForOrganizer(organizerId: string, tournamentId: s
       game: t.game,
       venueType: t.venueType,
       maps,
+      roomLimit: limits.maxRoomsPerGroup,
       groups: groups.map((g) => ({ id: g.id, label: g.name?.trim() || `Group ${g.number}`, startAt: g.startAt?.toISOString() ?? null })),
       rooms: rooms.map((r) => toView(r, now)),
     },
@@ -154,6 +167,16 @@ export async function createMatchRoom(organizerId: string, tournamentId: string,
     const st = await prisma.stage.findFirst({ where: { id: input.stageId, tournamentId }, select: { id: true } });
     if (!st) return { error: "stage_not_found" };
   }
+  // The plan caps how many rooms one group (or one session without groups) may have.
+  const profile = await prisma.organizerProfile.findUnique({ where: { id: organizerId }, select: PLAN_FIELDS });
+  if (!profile) return { error: "not_found" };
+  try {
+    await assertOrganizerCanAddRoom(profile, { tournamentId, groupId: input.groupId ?? null });
+  } catch (e) {
+    if (e instanceof PlanLimitError) return { error: "room_limit", message: e.message };
+    throw e;
+  }
+
   const resolvedMap = await resolveMap(t.gameId, input);
   if (resolvedMap.error) return { error: resolvedMap.error };
   const { mapId, mapName, mapImageUrl } = resolvedMap;
