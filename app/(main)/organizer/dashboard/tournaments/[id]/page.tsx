@@ -31,6 +31,7 @@ import NoShowPolicyPanel from "@/components/penalties/NoShowPolicyPanel";
 import RoomsPanel from "@/components/tournaments/RoomsPanel";
 import GroupDrawPanel from "@/components/tournaments/GroupDrawPanel";
 import PostponePanel from "@/components/tournaments/PostponePanel";
+import QualificationPanel from "@/components/tournaments/QualificationPanel";
 import RefundsPanel from "@/components/tournaments/RefundsPanel";
 import { getSeatSummary, refreshSeats } from "@/lib/services/rooms";
 import { listRefunds } from "@/lib/services/withdrawals";
@@ -308,6 +309,8 @@ export default async function ManageTournamentPage({
         )}
 
         <GroupDrawPanel tournamentId={id} />
+
+        <QualificationPanel tournamentId={id} />
 
         {seats && (
           <RoomsPanel

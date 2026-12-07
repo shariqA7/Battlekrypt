@@ -1163,6 +1163,8 @@ model Tournament {
   groupDrawnAt           DateTime?
   groupDrawSeed          String?
   groupsPublishedAt      DateTime?
+  // The order that separates teams level on points (keys in lib/qualification.ts).
+  tieBreakOrder          String[]                 @default([])
   // When every seat is taken, extra teams queue instead of being turned away.
   waitlistEnabled        Boolean                  @default(true)
   // Minutes a promoted team has to send payment before the seat goes to the next in line (paid events).
@@ -1207,16 +1209,18 @@ enum VoteValue {
 // tournament with no groups behaves as before (one pool of maxTeams seats). The model keeps its
 // old name; in the product a team belongs to one group and plays that group's MatchRooms (below).
 model TournamentRoom {
-  id            String         @id @default(uuid())
-  tournamentId  String
-  tournament    Tournament     @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  number        Int // 1, 2, 3 ... the order players see
-  name          String? // optional label, shown instead of "Room 3"
-  startAt       DateTime? // null = the tournament's start time
-  capacity      Int // most teams (or players in solo games) in this room
-  registrations Registration[]
-  matchRooms    MatchRoom[]
-  createdAt     DateTime       @default(now())
+  id                 String         @id @default(uuid())
+  tournamentId       String
+  tournament         Tournament     @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  number             Int // 1, 2, 3 ... the order players see
+  name               String? // optional label, shown instead of "Room 3"
+  startAt            DateTime? // null = the tournament's start time
+  capacity           Int // most teams (or players in solo games) in this room
+  registrations      Registration[]
+  matchRooms         MatchRoom[]
+  // When the organizer closed this group's results. Until then the group shows "qualification pending".
+  resultsFinalizedAt DateTime?
+  createdAt          DateTime       @default(now())
 
   @@unique([tournamentId, number])
   @@index([tournamentId, startAt])
@@ -1324,16 +1328,18 @@ model Stage {
 
   // Venue per stage (Phase 8.4). Only meaningful when the tournament is
   // hybrid; otherwise stages follow the tournament's own venue.
-  venueType       VenueType @default(online)
-  venueName       String?
-  venueAddress    String?
-  venueCity       String?
-  checkInOpensAt  DateTime?
-  checkInClosesAt DateTime?
-  checkInCode     String? // organizer-only, LAN stages
+  venueType          VenueType @default(online)
+  venueName          String?
+  venueAddress       String?
+  venueCity          String?
+  checkInOpensAt     DateTime?
+  checkInClosesAt    DateTime?
+  checkInCode        String? // organizer-only, LAN stages
   // true = only entries the organizer advanced into this stage may use its
   // room / check in. LAN stages of a hybrid tournament are always restricted.
-  restricted      Boolean   @default(false)
+  restricted         Boolean   @default(false)
+  // How many teams of EACH group go through to this stage (null = the organizer advances teams by hand).
+  advanceTopPerGroup Int?
 
   entries StageEntry[]
 

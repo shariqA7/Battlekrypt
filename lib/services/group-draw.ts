@@ -8,6 +8,7 @@ import { entryUserIds, lockSeats, refreshSeats } from "@/lib/services/rooms";
 import { publicName } from "@/lib/services/rankings";
 import { drawIntoGroups, groupName, groupPlanError } from "@/lib/group-draw";
 import { roomLabel } from "@/lib/rooms";
+import { groupQualificationView, isEliminated, qualificationTargetStage } from "@/lib/qualification";
 
 export type DrawError =
   | "not_found"
@@ -29,7 +30,7 @@ const entrySelect = {
   id: true,
   status: true,
   roomId: true,
-  teamEntry: { select: { name: true } },
+  teamEntry: { select: { name: true, club: { select: { logoUrl: true } } } },
   player: { select: { username: true, birthDate: true, user: { select: { displayName: true } } } },
 } as const;
 
@@ -37,11 +38,12 @@ type EntryRow = {
   id: string;
   status: string;
   roomId: string | null;
-  teamEntry: { name: string } | null;
+  teamEntry: { name: string; club: { logoUrl: string | null } | null } | null;
   player: { username: string | null; birthDate: Date | null; user: { displayName: string } } | null;
 };
 
 const entryName = (e: EntryRow) => e.teamEntry?.name ?? (e.player ? publicName(e.player) : "Entry");
+const entryLogo = (e: EntryRow) => e.teamEntry?.club?.logoUrl ?? null;
 
 async function ownedTournament(organizerId: string, tournamentId: string) {
   return prisma.tournament.findFirst({
@@ -249,10 +251,29 @@ export async function unpublishGroups(organizerId: string, tournamentId: string)
   return { ok: true };
 }
 
+export interface PublicTeam {
+  name: string;
+  logoUrl: string | null;
+  /** advanced into the stage the groups feed */
+  qualified: boolean;
+  /** the group's results are closed and the team didn't advance */
+  eliminated: boolean;
+}
+
+export interface PublicQualificationGroup {
+  id: string;
+  label: string;
+  status: "qualified" | "pending";
+  placeholders: number;
+  qualified: { name: string; logoUrl: string | null }[];
+}
+
 export interface PublicGroups {
   published: boolean;
   announceAt: string | null;
-  groups: { id: string; label: string; teams: string[] }[];
+  groups: { id: string; label: string; finalized: boolean; teams: PublicTeam[] }[];
+  /** who went through to the next stage, group by group (null when there is no such stage) */
+  qualification: { stageName: string; slots: number | null; groups: PublicQualificationGroup[] } | null;
 }
 
 /** What anyone may see: once announced, each group and its teams. Before that, only the planned date. */
@@ -263,20 +284,51 @@ export async function getPublicGroups(tournamentId: string): Promise<PublicGroup
   });
   if (!t) return null;
   const base = { announceAt: t.groupsAnnounceAt?.toISOString() ?? null };
-  if (!t.groupsPublishedAt) return { published: false, ...base, groups: [] };
+  if (!t.groupsPublishedAt) return { published: false, ...base, groups: [], qualification: null };
 
-  const [groups, entries] = await Promise.all([
+  const [groups, entries, stages] = await Promise.all([
     prisma.tournamentRoom.findMany({ where: { tournamentId }, orderBy: { number: "asc" } }),
     prisma.registration.findMany({ where: { tournamentId, status: "approved", roomId: { not: null } }, select: entrySelect }),
+    prisma.stage.findMany({ where: { tournamentId }, select: { id: true, name: true, order: true, restricted: true, advanceTopPerGroup: true } }),
   ]);
   const rows = entries as EntryRow[];
-  return {
-    published: true,
-    ...base,
-    groups: groups.map((g) => ({
-      id: g.id,
-      label: roomLabel(g),
-      teams: rows.filter((e) => e.roomId === g.id).map(entryName).sort((a, b) => a.localeCompare(b)),
-    })),
-  };
+
+  // The stage the groups feed, and which entries already advanced into it.
+  const target = qualificationTargetStage(stages);
+  const through = new Set(
+    target
+      ? (await prisma.stageEntry.findMany({ where: { stageId: target.id }, select: { registrationId: true } })).map((s) => s.registrationId)
+      : []
+  );
+
+  const outGroups = groups.map((g) => {
+    const finalized = g.resultsFinalizedAt !== null;
+    const members = rows.filter((e) => e.roomId === g.id);
+    const teams: PublicTeam[] = members
+      .map((e) => {
+        const qualified = through.has(e.id);
+        return {
+          name: entryName(e),
+          logoUrl: entryLogo(e),
+          qualified,
+          eliminated: isEliminated({ groupFinalized: finalized, hasTargetStage: !!target, teamQualified: qualified }),
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return { id: g.id, label: roomLabel(g), finalized, teams };
+  });
+
+  const qualification = target
+    ? {
+        stageName: target.name,
+        slots: target.advanceTopPerGroup,
+        groups: outGroups.map((g): PublicQualificationGroup => {
+          const qualified = g.teams.filter((x) => x.qualified).map((x) => ({ name: x.name, logoUrl: x.logoUrl }));
+          const view = groupQualificationView({ finalized: g.finalized, qualified: qualified.length, slots: target.advanceTopPerGroup });
+          return { id: g.id, label: g.label, status: view.status, placeholders: view.placeholders, qualified };
+        }),
+      }
+    : null;
+
+  return { published: true, ...base, groups: outGroups, qualification };
 }
