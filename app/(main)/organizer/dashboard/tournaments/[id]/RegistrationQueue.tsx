@@ -336,6 +336,13 @@ export default function RegistrationQueue({
       prev.map((r) => (r.id === disqualifyingId ? { ...r, status: updated.status } : r))
     );
     setDisqualifyingId(null);
+    if (updated.liveRooms > 0) {
+      toast(
+        `${updated.liveRooms} room${updated.liveRooms === 1 ? " is" : "s are"} open right now and this team has seen the details. Reissue ${updated.liveRooms === 1 ? "it" : "them"} so the old ID and password stop working.`,
+        "warning",
+        9000
+      );
+    }
   }
 
   const manualAddForm = (

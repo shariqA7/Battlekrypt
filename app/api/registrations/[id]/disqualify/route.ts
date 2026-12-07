@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireOrganizer } from "@/lib/auth-helpers";
 import { disqualifyRegistration } from "@/lib/services/penalties";
+import { liveRoomCountForEntry } from "@/lib/services/match-room-recovery";
 
 export async function POST(
   request: Request,
@@ -53,5 +54,9 @@ export async function POST(
     );
   }
 
-  return NextResponse.json("data" in result ? result.data : null);
+  if (!("data" in result)) return NextResponse.json(null);
+  // The team already saw the ID and password of any room that is open right now. Tell the organizer, who
+  // can reissue those rooms so the old details stop being useful.
+  const liveRooms = await liveRoomCountForEntry(id).catch(() => 0);
+  return NextResponse.json({ ...result.data, liveRooms });
 }

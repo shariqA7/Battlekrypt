@@ -116,3 +116,54 @@ export function parseBulkReveal(raw: unknown): BulkRevealInput {
   }
   return { ok: true, minutesBeforeStart: m, groupId };
 }
+
+export const REASON_MIN = 3;
+export const REASON_MAX = 300;
+
+/** A reason the organizer must give (reissue, cancel, postpone): 3 to 300 characters. */
+export function cleanReason(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const t = v.trim().replace(/\s+/g, " ");
+  return t.length >= REASON_MIN && t.length <= REASON_MAX ? t : null;
+}
+
+const REASON_MESSAGE = `Give a reason (${REASON_MIN} to ${REASON_MAX} characters). Players are told it.`;
+
+export interface ReissueInput {
+  reason: string;
+  startAt: Date;
+  revealAt: Date;
+  expiryMinutes?: number;
+  roomId: string;
+  roomPassword: string;
+}
+
+type ReissueParsed = { ok: true; data: ReissueInput } | { ok: false; message: string };
+
+export function parseReissueInput(raw: unknown): ReissueParsed {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, message: "Send the details as a JSON object." };
+  const b = raw as Record<string, unknown>;
+  const reason = cleanReason(b.reason);
+  if (!reason) return { ok: false, message: REASON_MESSAGE };
+  const startAt = dateValue(b.startAt);
+  if (startAt === "bad") return { ok: false, message: "Set the new start time." };
+  const revealAt = dateValue(b.revealAt);
+  if (revealAt === "bad") return { ok: false, message: "Set the new reveal time." };
+  const roomId = optText(b.roomId, CREDENTIAL_MAX);
+  const roomPassword = optText(b.roomPassword, CREDENTIAL_MAX);
+  if (!roomId || roomId === "bad" || !roomPassword || roomPassword === "bad") {
+    return { ok: false, message: `A reissue needs the new room ID and password (up to ${CREDENTIAL_MAX} characters each).` };
+  }
+  if (b.expiryMinutes !== undefined && !validExpiryMinutes(b.expiryMinutes)) {
+    return { ok: false, message: "The expiry must be a whole number of minutes from 5 to 30." };
+  }
+  return {
+    ok: true,
+    data: { reason, startAt, revealAt, roomId, roomPassword, ...(b.expiryMinutes !== undefined ? { expiryMinutes: b.expiryMinutes as number } : {}) },
+  };
+}
+
+export function parseCancelInput(raw: unknown): { ok: true; reason: string } | { ok: false; message: string } {
+  const reason = raw && typeof raw === "object" ? cleanReason((raw as Record<string, unknown>).reason) : null;
+  return reason ? { ok: true, reason } : { ok: false, message: REASON_MESSAGE };
+}

@@ -88,6 +88,7 @@ export type RuleError =
   | "reveal_required_to_set_credentials" // reveal time passed with nothing set: pick a new one in the same save
   | "start_locked" // the room is already open or finished
   | "map_locked" // the room is already open or finished
+  | "reissue_not_needed" // the room hasn't opened yet: just edit it
   | "bad_expiry";
 
 export interface RoomEdit {
@@ -191,4 +192,24 @@ export function roomLimitMessage(limit: number | null): string {
   return limit === 0
     ? "Your plan doesn't include match rooms. Upgrade to add them."
     : `Your plan allows ${limit} room${limit === 1 ? "" : "s"} per group (or per session when there are no groups). Upgrade to add more.`;
+}
+
+/**
+ * Reissue = the organizer missed the window (the reveal time passed with no ID and password, or the
+ * details expired or were used up) and starts the room again with new details. Only for a room that
+ * has had its moment, or one that was cancelled. A room that hasn't opened yet is simply edited.
+ */
+export function checkReissue(r: MatchRoomLike, now: Date): RuleError | null {
+  if (r.state === "completed") return "room_closed";
+  if (r.state === "forfeited") return null;
+  const p = matchRoomPhase(r, now);
+  return p === "awaiting" || p === "live" || p === "expired" ? null : "reissue_not_needed";
+}
+
+/** The new start and reveal time of a reissue: both in the future, the reveal not after the start. */
+export function reissueTimesError(now: Date, startAt: Date, revealAt: Date): "start_in_past" | "reveal_in_past" | "reveal_after_start" | null {
+  if (startAt <= now) return "start_in_past";
+  if (revealAt <= now) return "reveal_in_past";
+  if (revealAt > startAt) return "reveal_after_start";
+  return null;
 }

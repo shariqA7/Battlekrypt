@@ -9,6 +9,7 @@ const MESSAGES: Record<RoomError, [number, string]> = {
   map_not_found: [404, "That map isn't in this game's map list."],
   group_not_found: [404, "That group isn't part of this tournament."],
   stage_not_found: [404, "That stage isn't part of this tournament."],
+  reissue_not_needed: [409, "This room hasn't opened yet, so just edit it instead of reissuing it."],
   room_limit: [403, "Your plan has no room left in this group. Upgrade to add more."],
   room_opened: [409, "This room has already opened for players, so it can't be deleted."],
   room_closed: [409, "This room was cancelled or finished, so it can't be edited."],

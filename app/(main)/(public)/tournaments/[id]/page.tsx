@@ -24,6 +24,7 @@ import PrizeAwardsList from "@/components/tournaments/PrizeAwardsList";
 import MyEntryPanel from "@/components/tournaments/MyEntryPanel";
 import RoomsOverview from "@/components/tournaments/RoomsOverview";
 import PublishedGroups from "@/components/tournaments/PublishedGroups";
+import PostponedBanner from "@/components/tournaments/PostponedBanner";
 import RefundPolicyNote from "@/components/tournaments/RefundPolicyNote";
 import { getSeatSummary, refreshSeats } from "@/lib/services/rooms";
 import { seatsLine, toPublicSeats } from "@/lib/seat-view";
@@ -206,6 +207,8 @@ export default async function TournamentDetailPage({
         {/* ---------------- body ---------------- */}
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] py-10 sm:py-12">
           <div className="min-w-0 flex flex-col gap-10">
+            {!["completed", "cancelled"].includes(tournament.status) && <PostponedBanner tournamentId={tournament.id} startAt={tournament.startAt} />}
+
             {/* A drawn event splits teams after registration, so the "pick your room" list gives way to the announced groups. */}
             {seats && seats.hasRooms && seats.rooms.length >= 2 && !tournament.groupDrawnAt && (
               <section aria-labelledby="rooms-h">
