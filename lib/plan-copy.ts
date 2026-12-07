@@ -20,7 +20,7 @@ export function describeLimits(audience: PlanAudience, l: Limits): string[] {
     out.push(n(m.maxScrimsPerMonth, "scrims per month"));
     out.push(n(l.maxGames, "games hosted"));
     out.push(n(l.maxTemplates, "saved templates"));
-    if (l.advancedAnalytics) out.push("Advanced analytics (coming soon)");
+    if (l.advancedAnalytics) out.push("Advanced analytics and CSV export");
     if (l.prioritySupport) out.push("Priority support");
   } else if (audience === "club") {
     out.push(n(l.maxEntriesPerGame, "teams or solo players per game"));

@@ -36,6 +36,7 @@ const LIST_REFRESH_MS = 30_000;
 
 export default function MatchRoomsPanel({ tournamentId }: { tournamentId: string }) {
   const [rooms, setRooms] = useState<RoomView[] | null>(null);
+  const [myGroup, setMyGroup] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [creds, setCreds] = useState<Record<string, Creds>>({});
   const [fetched, setFetched] = useState<Record<string, Fetched>>({});
@@ -65,6 +66,7 @@ export default function MatchRoomsPanel({ tournamentId }: { tournamentId: string
       setNowMs(serverNow());
       setMessage(null);
       setRooms(body.rooms);
+      setMyGroup(body.myGroup ?? null);
       // A reissued room (higher attempt) makes any credentials we hold for it stale.
       setCreds((prev) => {
         const next: Record<string, Creds> = {};
@@ -171,7 +173,9 @@ export default function MatchRoomsPanel({ tournamentId }: { tournamentId: string
 
   return (
     <section aria-labelledby="matchrooms-h" className="mb-6">
-      <p id="matchrooms-h" className="font-sans font-medium text-bk-heading text-sm mb-2">Your rooms</p>
+      <p id="matchrooms-h" className="font-sans font-medium text-bk-heading text-sm mb-2">
+        Your rooms{myGroup ? ` · ${myGroup}` : ""}
+      </p>
       <ul className="flex flex-col gap-3">
         {rooms.map((room) => (
           <RoomCard

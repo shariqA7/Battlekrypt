@@ -1,4 +1,7 @@
 // Pure checks for lib/match-rooms.ts (no database). Run: npx tsx scripts/match-rooms-test.ts
+import { checkReissue, reissueTimesError } from "../lib/match-rooms";
+import { parseCancelInput, parseReissueInput } from "../lib/match-room-input";
+import { parsePostponeInput, postponeDelta, shiftedRoomTimes } from "../lib/postpone";
 import {
   canDeleteRoom, checkRoomEdit, credentialsServable, dropUnchanged, expiresAt, hasCredentials, matchRoomPhase,
   needsDetails, phaseOf, roomLimitMessage, roomLimitReached, roomVisibleToGroup, secondsUntil, validExpiryMinutes,
@@ -174,6 +177,43 @@ ok("a bad value (-1) falls back to the default", (parseLimits("organizer", { max
   ok("the plans page lists it", lines.includes("Up to 6 rooms per session"));
   ok("the plans page says unlimited", describeLimits("organizer", { ...full, maxRoomsPerGroup: null }).includes("Unlimited rooms per session"));
 }
+
+// reissue: only for a room that had its moment (or was cancelled)
+ok("reissue: not for a room that hasn't opened", checkReissue(room(full), t("21:00")) === "reissue_not_needed");
+ok("reissue: not when nothing is set and the reveal is still ahead", checkReissue(room(), t("21:00")) === "reissue_not_needed");
+ok("reissue: allowed when the reveal passed with nothing set", checkReissue(room(), t("21:20")) === null);
+ok("reissue: allowed while the details are live", checkReissue(room(full), t("21:20")) === null);
+ok("reissue: allowed once expired", checkReissue(room(full), t("22:00")) === null);
+ok("reissue: allowed for a cancelled room", checkReissue(room({ state: "forfeited" }), t("20:00")) === null);
+ok("reissue: not for a finished room", checkReissue(room({ state: "completed" }), t("22:00")) === "room_closed");
+ok("reissue times: fine", reissueTimesError(t("21:00"), t("22:00"), t("21:45")) === null);
+ok("reissue times: start in the past", reissueTimesError(t("21:00"), t("20:00"), t("19:45")) === "start_in_past");
+ok("reissue times: reveal in the past", reissueTimesError(t("21:00"), t("22:00"), t("20:50")) === "reveal_in_past");
+ok("reissue times: reveal after the start", reissueTimesError(t("21:00"), t("22:00"), t("22:10")) === "reveal_after_start");
+const reissueBody = { reason: " Forgot to post  the room ", startAt: "2026-12-03T22:00:00Z", revealAt: "2026-12-03T21:45:00Z", roomId: "777", roomPassword: "pw2", expiryMinutes: 10 };
+ok("reissue input parses", (() => { const p = parseReissueInput(reissueBody); return p.ok && p.data.reason === "Forgot to post the room" && p.data.expiryMinutes === 10; })());
+ok("reissue needs a reason", !parseReissueInput({ ...reissueBody, reason: "" }).ok && !parseReissueInput({ ...reissueBody, reason: "no" }).ok);
+ok("reissue needs both new details", !parseReissueInput({ ...reissueBody, roomPassword: "" }).ok && !parseReissueInput({ ...reissueBody, roomId: undefined }).ok);
+ok("reissue needs a reveal time", !parseReissueInput({ ...reissueBody, revealAt: undefined }).ok);
+ok("a 301-character reason is refused", !parseReissueInput({ ...reissueBody, reason: "x".repeat(301) }).ok);
+ok("cancel needs a reason", !parseCancelInput({}).ok && parseCancelInput({ reason: "Server issues" }).ok);
+
+// postponing: only later, only to a future time, and everything keeps its distance
+const old = new Date("2026-12-06T20:00:00Z");
+const nowP = new Date("2026-12-06T09:00:00Z");
+ok("postpone: later is fine", (() => { const d = postponeDelta(old, new Date("2026-12-07T20:00:00Z"), nowP); return d.ok && d.deltaMs === 86_400_000; })());
+ok("postpone: earlier is refused", (() => { const d = postponeDelta(old, new Date("2026-12-06T19:00:00Z"), nowP); return !d.ok && d.error === "not_later"; })());
+ok("postpone: the same time is refused", (() => { const d = postponeDelta(old, old, nowP); return !d.ok && d.error === "not_later"; })());
+ok("postpone: a time in the past is refused", (() => { const d = postponeDelta(old, new Date("2026-12-06T08:00:00Z"), nowP); return !d.ok && d.error === "in_past"; })());
+ok("postpone: over 90 days is refused", (() => { const d = postponeDelta(old, new Date("2027-04-01T20:00:00Z"), nowP); return !d.ok && d.error === "too_far"; })());
+const shifted = shiftedRoomTimes({ startAt: new Date("2026-12-06T20:00:00Z"), revealAt: new Date("2026-12-06T19:45:00Z") }, 86_400_000, nowP);
+ok("rooms move by the same amount", shifted.startAt.toISOString() === "2026-12-07T20:00:00.000Z" && shifted.revealAt?.toISOString() === "2026-12-07T19:45:00.000Z");
+ok("a room with no reveal time stays without one", shiftedRoomTimes({ startAt: old, revealAt: null }, 3_600_000, nowP).revealAt === null);
+ok("a reveal that would land in the past is cleared",
+  shiftedRoomTimes({ startAt: new Date("2026-12-06T09:30:00Z"), revealAt: new Date("2026-12-06T09:05:00Z") }, 60_000, new Date("2026-12-06T09:20:00Z")).revealAt === null);
+ok("postpone input parses", (() => { const p = parsePostponeInput({ newStartAt: "2026-12-07T20:00:00Z", reason: "Server maintenance", shiftFollowing: true }); return p.ok && p.data.shiftFollowing === true; })());
+ok("postpone needs a reason and a date", !parsePostponeInput({ newStartAt: "2026-12-07T20:00:00Z" }).ok && !parsePostponeInput({ reason: "Server maintenance" }).ok);
+ok("shifting later sessions is off unless asked", (() => { const p = parsePostponeInput({ newStartAt: "2026-12-07T20:00:00Z", reason: "Server maintenance" }); return p.ok && p.data.shiftFollowing === false; })());
 
 if (fails) { console.log(`\n${fails} FAILED`); process.exit(1); }
 console.log("\nAll match-room rule checks passed.");

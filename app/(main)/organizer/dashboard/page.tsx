@@ -79,6 +79,9 @@ export default async function OrganizerDashboard() {
           <ButtonLink href="/organizer/dashboard/scrims" variant="outline" size="sm">
             Recurring scrims
           </ButtonLink>
+          <ButtonLink href="/organizer/dashboard/analytics" variant="outline" size="sm">
+            Analytics
+          </ButtonLink>
           <ButtonLink href="/organizer/dashboard/members" variant="outline" size="sm">
             Members
           </ButtonLink>

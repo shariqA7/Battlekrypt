@@ -115,6 +115,9 @@ export async function generateSessions(seriesId: string, now = new Date()) {
   // free number, so editing the schedule can never collide with the numbers of earlier sessions.
   const existing = await prisma.tournament.findMany({ where: { seriesId }, select: { sessionNo: true, startAt: true } });
   const have = new Set(existing.map((t) => t.startAt?.getTime()));
+  // A postponed session left its old time slot on purpose: don't fill it with a new session.
+  const postponed = await prisma.tournamentPostponement.findMany({ where: { tournament: { seriesId } }, select: { fromStartAt: true } });
+  for (const p of postponed) have.add(p.fromStartAt.getTime());
   let nextNo = existing.reduce((m, t) => Math.max(m, t.sessionNo ?? 0), 0) + 1;
   const rules = effectiveRules(series);
   const prize = prizeOf(series);

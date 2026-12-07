@@ -5,6 +5,8 @@
 import { prisma } from "@/lib/prisma";
 import { checkConsentGate } from "@/lib/services/parental-consent";
 import { expiresAt, hasCredentials, matchRoomPhase, roomVisibleToGroup, type MatchRoomPhase } from "@/lib/match-rooms";
+import { groupsHiddenFromPlayers } from "@/lib/group-draw";
+import { roomLabel } from "@/lib/rooms";
 
 export interface MatchRoomView {
   id: string;
@@ -49,11 +51,13 @@ type Gate =
 async function gate(tournamentId: string, playerId: string): Promise<Gate> {
   const tournament = await prisma.tournament.findUnique({
     where: { id: tournamentId },
-    select: { id: true, venueType: true },
+    select: { id: true, venueType: true, groupDrawnAt: true, groupsPublishedAt: true },
   });
   if (!tournament) return { error: "not_found" };
-  const registration = await viewerFor(tournamentId, playerId);
-  if (!registration) return { error: "not_registered" };
+  const found = await viewerFor(tournamentId, playerId);
+  if (!found) return { error: "not_registered" };
+  // A drawn event keeps each team's group (and its rooms) hidden until the organizer announces it.
+  const registration = { id: found.id, roomId: groupsHiddenFromPlayers(tournament) ? null : found.roomId };
 
   const consent = await checkConsentGate(tournamentId, playerId);
   if ("error" in consent) return { error: "consent_required", message: consent.message };
@@ -65,7 +69,7 @@ async function gate(tournamentId: string, playerId: string): Promise<Gate> {
 
 export type ListResult =
   | { error: AccessError; message?: string }
-  | { error?: undefined; data: { now: string; rooms: MatchRoomView[] } };
+  | { error?: undefined; data: { now: string; myGroup: string | null; rooms: MatchRoomView[] } };
 
 export async function listMatchRoomsForPlayer(tournamentId: string, playerId: string): Promise<ListResult> {
   const g = await gate(tournamentId, playerId);
@@ -106,8 +110,11 @@ export async function listMatchRoomsForPlayer(tournamentId: string, playerId: st
       attempt: r.attempt,
     }));
 
+  const group = g.registration.roomId
+    ? await prisma.tournamentRoom.findUnique({ where: { id: g.registration.roomId }, select: { number: true, name: true } })
+    : null;
   // `now` lets the page count down against the server's clock, not the player's.
-  return { data: { now: now.toISOString(), rooms: views } };
+  return { data: { now: now.toISOString(), myGroup: group ? roomLabel(group) : null, rooms: views } };
 }
 
 export type CredentialsResult =

@@ -83,6 +83,10 @@ export default function MatchRoomsManager({ tournamentId }: { tournamentId: stri
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // Reissue / cancel: one room at a time, with a reason players are told.
+  const [action, setAction] = useState<{ kind: "reissue" | "cancel"; id: string } | null>(null);
+  const [act, setAct] = useState({ reason: "", startAt: "", revealAt: "", expiry: String(DEFAULT_EXPIRY_MINUTES), roomId: "", roomPassword: "" });
+
   const [bulkMode, setBulkMode] = useState<"before" | "exact">("before");
   const [bulkMinutes, setBulkMinutes] = useState("15");
   const [bulkExact, setBulkExact] = useState("");
@@ -169,6 +173,37 @@ export default function MatchRoomsManager({ tournamentId }: { tournamentId: stri
     const res = await call(r.id, `/api/organizer/match-rooms/${r.id}`, "DELETE");
     if (res) {
       setNotice("Room deleted.");
+      await load();
+    }
+  }
+
+  function openAction(kind: "reissue" | "cancel", r: OrganizerRoomView) {
+    setError(null);
+    setNotice(null);
+    setForm(null);
+    const start = new Date(Date.now() + 30 * 60_000).toISOString();
+    const reveal = new Date(Date.now() + 15 * 60_000).toISOString();
+    setAct({ reason: "", startAt: toLocalInput(start), revealAt: toLocalInput(reveal), expiry: String(r.expiryMinutes), roomId: "", roomPassword: "" });
+    setAction({ kind, id: r.id });
+  }
+
+  async function submitAction() {
+    if (!action) return;
+    const body =
+      action.kind === "cancel"
+        ? { reason: act.reason }
+        : {
+            reason: act.reason,
+            startAt: act.startAt ? iso(act.startAt) : "",
+            revealAt: act.revealAt ? iso(act.revealAt) : "",
+            roomId: act.roomId,
+            roomPassword: act.roomPassword,
+            expiryMinutes: Number(act.expiry),
+          };
+    const res = await call("action", `/api/organizer/match-rooms/${action.id}/${action.kind}`, "POST", body);
+    if (res) {
+      setAction(null);
+      setNotice(action.kind === "cancel" ? "Room cancelled. Players were told." : "Room reissued. Players were told the new time.");
       await load();
     }
   }
@@ -272,6 +307,12 @@ export default function MatchRoomsManager({ tournamentId }: { tournamentId: stri
                     <p className="font-sans text-[12px] text-bk-muted">
                       {r.revealAt ? `reveals ${new Date(r.revealAt).toLocaleString()} · expires after ${r.expiryMinutes} min` : "no reveal time yet"}
                     </p>
+                    {r.state === "forfeited" && r.forfeitReason && (
+                      <p className="font-sans text-[12px] text-bk-live mt-1">Cancelled: {r.forfeitReason}</p>
+                    )}
+                    {r.reissues > 0 && (
+                      <p className="font-sans text-[11px] text-bk-amber mt-1">Reissued {r.reissues} time{r.reissues === 1 ? "" : "s"}</p>
+                    )}
                     <p className="font-mono text-[13px] mt-1">
                       {r.needsDetails ? (
                         <span className="text-bk-amber">{r.roomId || r.roomPassword ? "ID or password still missing" : "Needs room ID and password"}</span>
@@ -281,10 +322,55 @@ export default function MatchRoomsManager({ tournamentId }: { tournamentId: stri
                     </p>
                   </div>
                 </div>
-                {r.state === "active" && (
-                  <div className="flex gap-2 mt-2">
-                    <button type="button" className={ghost} onClick={() => { setError(null); setNotice(null); setForm(formFor(r)); }}>Edit</button>
-                    {r.canDelete && <button type="button" className={ghost} disabled={busy === r.id} onClick={() => remove(r)}>Delete</button>}
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {r.state === "active" && (
+                    <button type="button" className={ghost} onClick={() => { setAction(null); setError(null); setNotice(null); setForm(formFor(r)); }}>Edit</button>
+                  )}
+                  {r.state === "active" && r.canDelete && <button type="button" className={ghost} disabled={busy === r.id} onClick={() => remove(r)}>Delete</button>}
+                  {r.canReissue && <button type="button" className={ghost} onClick={() => openAction("reissue", r)}>Reissue</button>}
+                  {r.canCancel && <button type="button" className={ghost} onClick={() => openAction("cancel", r)}>Cancel room</button>}
+                </div>
+                {action?.id === r.id && (
+                  <div className="mt-3 border-t border-bk-border pt-3 grid gap-3 sm:grid-cols-2">
+                    <p className="sm:col-span-2 font-sans text-[12px] text-bk-muted">
+                      {action.kind === "cancel"
+                        ? "The room won't be played. Everyone in the group is told, with your reason. You can reissue it later."
+                        : "Start this room again with a new time and new details. Everyone in the group is told, with your reason. The old attempt stays in the room's history."}
+                    </p>
+                    <div className="sm:col-span-2">
+                      <label className={labelClass} htmlFor={`act-reason-${r.id}`}>Reason (players see this)</label>
+                      <input id={`act-reason-${r.id}`} className={inputClass} maxLength={300} value={act.reason} onChange={(e) => setAct({ ...act, reason: e.target.value })} />
+                    </div>
+                    {action.kind === "reissue" && (
+                      <>
+                        <div>
+                          <label className={labelClass} htmlFor={`act-start-${r.id}`}>New start time</label>
+                          <input id={`act-start-${r.id}`} className={inputClass} type="datetime-local" value={act.startAt} onChange={(e) => setAct({ ...act, startAt: e.target.value })} />
+                        </div>
+                        <div>
+                          <label className={labelClass} htmlFor={`act-reveal-${r.id}`}>ID and password appear at</label>
+                          <input id={`act-reveal-${r.id}`} className={inputClass} type="datetime-local" value={act.revealAt} onChange={(e) => setAct({ ...act, revealAt: e.target.value })} />
+                        </div>
+                        <div>
+                          <label className={labelClass} htmlFor={`act-id-${r.id}`}>New room ID</label>
+                          <input id={`act-id-${r.id}`} className={`${inputClass} font-mono`} maxLength={60} value={act.roomId} onChange={(e) => setAct({ ...act, roomId: e.target.value })} />
+                        </div>
+                        <div>
+                          <label className={labelClass} htmlFor={`act-pw-${r.id}`}>New password</label>
+                          <input id={`act-pw-${r.id}`} className={`${inputClass} font-mono`} maxLength={60} value={act.roomPassword} onChange={(e) => setAct({ ...act, roomPassword: e.target.value })} />
+                        </div>
+                        <div>
+                          <label className={labelClass} htmlFor={`act-exp-${r.id}`}>Details stay visible for (minutes)</label>
+                          <input id={`act-exp-${r.id}`} className={inputClass} type="number" min={MIN_EXPIRY_MINUTES} max={MAX_EXPIRY_MINUTES} value={act.expiry} onChange={(e) => setAct({ ...act, expiry: e.target.value })} />
+                        </div>
+                      </>
+                    )}
+                    <div className="sm:col-span-2 flex gap-2">
+                      <button type="button" className={primary} disabled={busy === "action" || act.reason.trim().length < 3} onClick={submitAction}>
+                        {action.kind === "cancel" ? "Cancel this room" : "Reissue room"}
+                      </button>
+                      <button type="button" className={ghost} onClick={() => setAction(null)}>Back</button>
+                    </div>
                   </div>
                 )}
               </li>

@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { resolvePlan } from "@/lib/plans";
 import { assertOrganizerCanAddRoom, PlanLimitError } from "@/lib/services/plan-gates";
 import {
-  canDeleteRoom, checkRoomEdit, dropUnchanged, expiresAt, hasCredentials, matchRoomPhase, needsDetails,
+  canDeleteRoom, checkReissue, checkRoomEdit, dropUnchanged, expiresAt, hasCredentials, matchRoomPhase, needsDetails,
   DEFAULT_EXPIRY_MINUTES, type MatchRoomLike, type MatchRoomPhase, type RoomEdit, type RuleError,
 } from "@/lib/match-rooms";
 import { parseBulkReveal, parseRoomInput, type RoomInput } from "@/lib/match-room-input";
@@ -47,6 +47,10 @@ export interface OrganizerRoomView {
   phase: MatchRoomPhase;
   needsDetails: boolean;
   canDelete: boolean;
+  canReissue: boolean;
+  canCancel: boolean;
+  forfeitReason: string | null;
+  reissues: number;
 }
 
 const OPEN_STATUSES = ["draft", "published", "registration_open", "registration_closed", "in_progress"] as const;
@@ -56,7 +60,7 @@ type RoomRow = {
   mapId: string | null; mapName: string | null; mapImageUrl: string | null;
   startAt: Date; revealAt: Date | null; expiryMinutes: number;
   roomId: string | null; roomPassword: string | null;
-  state: "active" | "forfeited" | "completed"; attempt: number;
+  state: "active" | "forfeited" | "completed"; attempt: number; forfeitReason: string | null;
 };
 
 function toView(r: RoomRow, now: Date): OrganizerRoomView {
@@ -72,8 +76,15 @@ function toView(r: RoomRow, now: Date): OrganizerRoomView {
     phase: matchRoomPhase(r, now),
     needsDetails: needsDetails(r, now),
     canDelete: canDeleteRoom(r, now),
+    canReissue: checkReissue(r, now) === null,
+    canCancel: r.state === "active",
+    forfeitReason: r.forfeitReason,
+    reissues: Math.max(0, r.attempt - 1),
   };
 }
+
+/** The organizer-facing view of one room (shared with the recovery service). */
+export const roomViewFor = (r: RoomRow, now: Date): OrganizerRoomView => toView(r, now);
 
 const PLAN_FIELDS = {
   id: true, planCode: true, planExpiresAt: true, nextPlanCode: true, nextPlanStartsAt: true, nextPlanDays: true,
