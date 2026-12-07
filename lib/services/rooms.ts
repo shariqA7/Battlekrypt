@@ -13,6 +13,7 @@ import {
   seatsLeft, totalSeats, type Placement, type RoomPlan, type RoomSeat, type Waiting,
 } from "@/lib/rooms";
 import { resolveResales } from "@/lib/refunds";
+import { groupsHiddenFromPlayers } from "@/lib/group-draw";
 import type { EntryType, Prisma } from "@prisma/client";
 
 type Db = Prisma.TransactionClient | typeof prisma;
@@ -274,7 +275,8 @@ export async function getSeatSummary(tournamentId: string): Promise<SeatSummary 
 export async function getEntryPlacement(registrationId: string) {
   const r = await prisma.registration.findUnique({
     where: { id: registrationId },
-    select: { id: true, tournamentId: true, status: true, roomId: true, waitlistedAt: true, registeredAt: true, payDueAt: true, paymentProofUrl: true, room: true, refundStatus: true, withdrawnAt: true, releaseReason: true },
+    select: { id: true, tournamentId: true, status: true, roomId: true, waitlistedAt: true, registeredAt: true, payDueAt: true, paymentProofUrl: true, room: true, refundStatus: true, withdrawnAt: true, releaseReason: true,
+      tournament: { select: { groupDrawnAt: true, groupsPublishedAt: true } } },
   });
   if (!r) return null;
   let position: number | null = null;
@@ -286,7 +288,7 @@ export async function getEntryPlacement(registrationId: string) {
   }
   return {
     status: r.status,
-    room: r.room ? { id: r.room.id, number: r.room.number, label: roomLabel(r.room), startAt: r.room.startAt } : null,
+    room: r.room && !groupsHiddenFromPlayers(r.tournament) ? { id: r.room.id, number: r.room.number, label: roomLabel(r.room), startAt: r.room.startAt } : null,
     position, waitingTotal,
     payDueAt: r.payDueAt,
     refundStatus: r.refundStatus,

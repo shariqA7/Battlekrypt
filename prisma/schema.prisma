@@ -1155,6 +1155,13 @@ model Tournament {
   teamsPerRoom           Int?
   rooms                  TournamentRoom[]
   matchRooms             MatchRoom[]
+  // Group draw: when the groups were drawn, the seed that makes the draw reproducible, the date shown
+  // publicly for the announcement, and when the organizer announced them. A drawn event hides every
+  // team's group from players until groupsPublishedAt is set.
+  groupsAnnounceAt       DateTime?
+  groupDrawnAt           DateTime?
+  groupDrawSeed          String?
+  groupsPublishedAt      DateTime?
   // When every seat is taken, extra teams queue instead of being turned away.
   waitlistEnabled        Boolean                 @default(true)
   // Minutes a promoted team has to send payment before the seat goes to the next in line (paid events).

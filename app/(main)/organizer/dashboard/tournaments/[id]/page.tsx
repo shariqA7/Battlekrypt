@@ -29,6 +29,7 @@ import PrizePayees from "./PrizePayees";
 import InstitutesPanel from "@/components/institutes/InstitutesPanel";
 import NoShowPolicyPanel from "@/components/penalties/NoShowPolicyPanel";
 import RoomsPanel from "@/components/tournaments/RoomsPanel";
+import GroupDrawPanel from "@/components/tournaments/GroupDrawPanel";
 import RefundsPanel from "@/components/tournaments/RefundsPanel";
 import { getSeatSummary, refreshSeats } from "@/lib/services/rooms";
 import { listRefunds } from "@/lib/services/withdrawals";
@@ -300,6 +301,8 @@ export default async function ManageTournamentPage({
           tournamentId={id}
           initial={{ penalty: tournament.noShowPenalty, points: tournament.noShowPenaltyPoints }}
         />
+
+        <GroupDrawPanel tournamentId={id} />
 
         {seats && (
           <RoomsPanel

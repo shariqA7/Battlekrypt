@@ -23,6 +23,7 @@ import PrizeDistribution from "@/components/tournaments/PrizeDistribution";
 import PrizeAwardsList from "@/components/tournaments/PrizeAwardsList";
 import MyEntryPanel from "@/components/tournaments/MyEntryPanel";
 import RoomsOverview from "@/components/tournaments/RoomsOverview";
+import PublishedGroups from "@/components/tournaments/PublishedGroups";
 import RefundPolicyNote from "@/components/tournaments/RefundPolicyNote";
 import { getSeatSummary, refreshSeats } from "@/lib/services/rooms";
 import { seatsLine, toPublicSeats } from "@/lib/seat-view";
@@ -205,7 +206,8 @@ export default async function TournamentDetailPage({
         {/* ---------------- body ---------------- */}
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] py-10 sm:py-12">
           <div className="min-w-0 flex flex-col gap-10">
-            {seats && seats.hasRooms && seats.rooms.length >= 2 && (
+            {/* A drawn event splits teams after registration, so the "pick your room" list gives way to the announced groups. */}
+            {seats && seats.hasRooms && seats.rooms.length >= 2 && !tournament.groupDrawnAt && (
               <section aria-labelledby="rooms-h">
                 <SectionHeading>
                   <span id="rooms-h">Rooms</span>
@@ -218,6 +220,8 @@ export default async function TournamentDetailPage({
                 <RoomsOverview seats={seats} fallbackStart={tournament.startAt ? tournament.startAt.toISOString() : null} />
               </section>
             )}
+
+            <PublishedGroups tournamentId={tournament.id} />
 
             <section aria-labelledby="stages-h">
               <SectionHeading>
