@@ -16,6 +16,8 @@ import RoomReveal from "./RoomReveal";
 import MatchRoomsPanel from "./MatchRoomsPanel";
 import FlagButton from "./FlagButton";
 import Standings from "./Standings";
+import ResultsTable from "@/components/tournaments/ResultsTable";
+import { getResultsView } from "@/lib/services/match-results";
 import TrackView from "./TrackView";
 import VoteWidget from "./VoteWidget";
 import StageRail from "@/components/tournaments/StageRail";
@@ -67,6 +69,8 @@ export default async function TournamentDetailPage({
   // Room credentials and the check-in code never reach the page: they are
   // served only through their own access-checked endpoints.
   const tournament = toPublicTournament(full);
+  // The page is opened by slug or id; the results lookup needs the real id. Nothing shows for a drawn event until its groups are announced.
+  const matchResults = await getResultsView(full.id, { forPublic: true });
   const series = await getSeriesBrief(full.seriesId);
   const eventsHosted = await prisma.tournament.count({
     where: { organizerId: tournament.organizerId, status: "completed" },
@@ -304,7 +308,18 @@ export default async function TournamentDetailPage({
               </section>
             )}
 
-            <Standings standings={standings} />
+            {matchResults.scoring && matchResults.hasResults && (matchResults.scopes.length > 0 || matchResults.overall) ? (
+              <section aria-labelledby="results-h">
+                <SectionHeading>
+                  <span id="results-h">Results</span>
+                </SectionHeading>
+                <div className="mt-4">
+                  <ResultsTable view={matchResults} />
+                </div>
+              </section>
+            ) : (
+              <Standings standings={standings} />
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-4">
               <VoteWidget tournamentId={tournament.id} />

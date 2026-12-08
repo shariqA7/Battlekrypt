@@ -1,5 +1,6 @@
 // Pure checks for lib/qualification.ts (no database). Run: npx tsx scripts/qualification-test.ts
 import {
+  nextInLine, pickQualifiers,
   groupQualificationView, isEliminated, parseTieBreakOrder, parseTopPerGroup, PUBG_MOBILE_TIE_BREAK_ORDER,
   qualificationTargetStage,
 } from "../lib/qualification";
@@ -47,6 +48,26 @@ ok("not eliminated while the group is open", !isEliminated({ groupFinalized: fal
 ok("eliminated: group closed, next stage exists, not through", isEliminated({ groupFinalized: true, hasTargetStage: true, teamQualified: false }));
 ok("a qualified team is not eliminated", !isEliminated({ groupFinalized: true, hasTargetStage: true, teamQualified: true }));
 ok("no next stage: nobody is eliminated", !isEliminated({ groupFinalized: true, hasTargetStage: false, teamQualified: false }));
+
+// the top N of a group, and ties across the cut line
+const T = (...spec: [string, number, number][]) => spec.map(([registrationId, rank, played]) => ({ registrationId, rank, played }));
+ok("top 3 of a clear table", pickQualifiers(T(["a", 1, 4], ["b", 2, 4], ["c", 3, 4], ["d", 4, 4], ["e", 5, 4]), 3).qualified.join() === "a,b,c");
+ok("clear cut: nothing tied", pickQualifiers(T(["a", 1, 4], ["b", 2, 4], ["c", 3, 4], ["d", 4, 4]), 3).tied.length === 0);
+{
+  const p = pickQualifiers(T(["a", 1, 4], ["b", 2, 4], ["c", 3, 4], ["d", 3, 4], ["e", 5, 4]), 3);
+  ok("c and d level across the cut: a, b go through, c/d are tied for 1 place", p.qualified.join() === "a,b" && p.tied.join() === "c,d" && p.slots === 1);
+}
+{
+  const p = pickQualifiers(T(["a", 1, 4], ["b", 1, 4], ["c", 1, 4], ["d", 1, 4]), 2);
+  ok("everyone level: nobody is sure, 2 of 4 to choose", p.qualified.length === 0 && p.tied.length === 4 && p.slots === 2);
+}
+ok("a tie that does not cross the cut is fine", pickQualifiers(T(["a", 1, 4], ["b", 1, 4], ["c", 3, 4], ["d", 4, 4]), 2).tied.length === 0);
+ok("fewer teams than places: all go through", pickQualifiers(T(["a", 1, 4], ["b", 2, 4]), 3).qualified.join() === "a,b");
+ok("a team that played no match never qualifies", pickQualifiers(T(["a", 1, 4], ["b", 2, 0], ["c", 3, 4]), 3).qualified.join() === "a,c");
+ok("promote next: the best team not yet through", nextInLine(T(["a", 1, 4], ["b", 2, 4], ["c", 3, 4], ["d", 4, 4]), new Set(["a", "b", "c"])).join() === "d");
+ok("promote next: skips a disqualified/advanced team", nextInLine(T(["a", 1, 4], ["b", 2, 4], ["c", 3, 4], ["d", 4, 4]), new Set(["a", "c"])).join() === "b");
+ok("promote next: level teams are all offered", nextInLine(T(["a", 1, 4], ["b", 2, 4], ["c", 2, 4]), new Set(["a"])).join() === "b,c");
+ok("promote next: nobody left", nextInLine(T(["a", 1, 4]), new Set(["a"])).length === 0);
 
 if (fails) { console.log(`\n${fails} FAILED`); process.exit(1); }
 console.log("\nAll qualification checks passed.");

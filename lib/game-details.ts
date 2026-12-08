@@ -6,6 +6,7 @@
 // Roster rules (team size, substitutes, regions) are NOT edited here: they stay in
 // lib/game-catalog.ts and lib/game-regions.ts, as before.
 import { GAME_CATALOG, GENRES } from "./game-catalog";
+import { parseScoring, type Scoring } from "./scoring";
 import { ALL_BLOCKED_RULES, ALL_LOCAL_VERSIONS } from "./game-regions";
 
 export const GAME_PLATFORMS = ["pc", "mobile", "console"] as const;
@@ -123,6 +124,9 @@ export interface GameDetails {
   // Most entries (teams, or players in solo games) in one match or room; null = no guide.
   maxPerMatch: number | null;
   matchLimitNote: string | null;
+  // The game's official points table for match results (lib/scoring.ts); null = none known.
+  scoringPreset: Scoring | null;
+  scoringNote: string | null;
   sortOrder: number;
   isFeatured: boolean;
   isApproved: boolean; // "visible to players"
@@ -237,6 +241,21 @@ export function cleanGameInput(raw: unknown, mode: "create" | "update", supabase
     const t = text(input.matchLimitNote);
     if (t && t.length > GAME_LIMITS.matchNote) return fail(`The match size note can be at most ${GAME_LIMITS.matchNote} characters.`);
     out.matchLimitNote = t ?? null;
+  }
+  // The points table: { placement: [1st, 2nd, ...], killPoints } or null to clear it.
+  if (input.scoringPreset !== undefined) {
+    if (input.scoringPreset === null || input.scoringPreset === "") {
+      out.scoringPreset = null;
+    } else {
+      const parsed = parseScoring(input.scoringPreset);
+      if (!parsed.ok) return fail(parsed.message);
+      out.scoringPreset = parsed.value;
+    }
+  }
+  if (input.scoringNote !== undefined) {
+    const t = text(input.scoringNote);
+    if (t && t.length > GAME_LIMITS.matchNote) return fail(`The points table note can be at most ${GAME_LIMITS.matchNote} characters.`);
+    out.scoringNote = t ?? null;
   }
 
   for (const key of ["isFeatured", "isApproved"] as const) {

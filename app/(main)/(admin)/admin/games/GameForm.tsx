@@ -39,6 +39,11 @@ export default function GameForm({
   const [websiteUrl, setWebsite] = useState(game?.websiteUrl ?? "");
   const [maxPerMatch, setMaxPerMatch] = useState(game?.maxPerMatch != null ? String(game.maxPerMatch) : "");
   const [matchLimitNote, setMatchNote] = useState(game?.matchLimitNote ?? "");
+  // The points table, typed as plain text: places "10, 6, 5, 4" (1st, 2nd, ...) and points per kill.
+  const preset = (game?.scoringPreset ?? null) as { placement?: number[]; killPoints?: number } | null;
+  const [scorePlaces, setScorePlaces] = useState(preset?.placement?.join(", ") ?? "");
+  const [scoreKill, setScoreKill] = useState(preset?.killPoints != null ? String(preset.killPoints) : "");
+  const [scoringNote, setScoringNote] = useState(game?.scoringNote ?? "");
   const [platforms, setPlatforms] = useState<GamePlatform[]>((game?.platforms ?? []) as GamePlatform[]);
   const [sortOrder, setSortOrder] = useState(String(game?.sortOrder ?? 0));
   const [isFeatured, setFeatured] = useState(game?.isFeatured ?? false);
@@ -76,6 +81,8 @@ export default function GameForm({
       ...(nameLocked ? {} : { name }),
       genre, shortDescription, description, developer, websiteUrl, platforms,
       maxPerMatch: maxPerMatch.trim() === "" ? null : Number(maxPerMatch), matchLimitNote,
+      scoringPreset: scorePlaces.trim() === "" ? null : { placement: scorePlaces.split(/[\s,;]+/).filter(Boolean), killPoints: scoreKill.trim() === "" ? 0 : scoreKill },
+      scoringNote,
       sortOrder, isFeatured, isApproved, coverImageUrl, images,
     };
     const res = await fetch(mode === "create" ? "/api/admin/games" : `/api/admin/games/${game!.id}`, {
@@ -175,6 +182,25 @@ export default function GameForm({
           <div>
             <label className={label} htmlFor="g-max-note">Where this number comes from</label>
             <textarea id="g-max-note" className={area} rows={2} value={matchLimitNote} onChange={(e) => setMatchNote(e.target.value)} maxLength={GAME_LIMITS.matchNote} placeholder="e.g. 100 players per lobby, squads of 4 (official rulebook)" />
+          </div>
+        </Panel>
+
+        <Panel className="p-4 space-y-3">
+          <div>
+            <label className={label} htmlFor="g-score-places">Points table (placement points)</label>
+            <input id="g-score-places" className={input} value={scorePlaces} onChange={(e) => setScorePlaces(e.target.value)} placeholder="10, 6, 5, 4, 3, 2, 1, 1" />
+            <p className="font-sans text-[11px] text-bk-muted mt-1">
+              Points for 1st, 2nd, 3rd... place in a match, separated by commas. Places past the end score 0. Used for the results tables of
+              battle-royale style games. Organizers start from this and can change it for their own tournament. Leave empty if the game has none.
+            </p>
+          </div>
+          <div className="max-w-[160px]">
+            <label className={label} htmlFor="g-score-kill">Points per kill</label>
+            <input id="g-score-kill" type="number" min={0} className={input} value={scoreKill} onChange={(e) => setScoreKill(e.target.value)} placeholder="1" />
+          </div>
+          <div>
+            <label className={label} htmlFor="g-score-note">Where this table comes from</label>
+            <textarea id="g-score-note" className={area} rows={2} value={scoringNote} onChange={(e) => setScoringNote(e.target.value)} maxLength={GAME_LIMITS.matchNote} placeholder="e.g. Official rulebook, PUBG Mobile World Cup 2026" />
           </div>
         </Panel>
 
