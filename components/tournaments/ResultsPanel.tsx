@@ -4,7 +4,7 @@
 // and kills for each match, with the points worked out as they type. A match is a room from the Rooms section
 // above (its map and time are set there); a team left blank didn't play it. The public table updates as soon as
 // a match is saved. "Publish" copies the final rank and points onto the entries.
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Panel } from "@/components/ui/Panel";
 import ResultsTable from "@/components/tournaments/ResultsTable";
@@ -19,9 +19,11 @@ const ghost = `${btn} border-bk-border text-bk-heading hover:border-bk-gold-ligh
 const labelClass = "block font-sans text-[11px] tracking-[0.8px] uppercase text-bk-muted mb-1";
 
 type Draft = Record<string, { p: string; k: string }>;
+// Per-player kills being typed: registration -> player -> kills ("" = didn't join).
+type PlayerDraft = Record<string, Record<string, string>>;
 
 export default function ResultsPanel({
-  tournamentId, gameName, scoring, source, note, hasGamePreset, view, teams, groups, editable,
+  tournamentId, gameName, scoring, source, note, hasGamePreset, view, teams, groups, playerKills, editable,
 }: {
   tournamentId: string;
   gameName: string;
@@ -30,8 +32,10 @@ export default function ResultsPanel({
   note: string | null;
   hasGamePreset: boolean;
   view: ResultsView;
-  teams: { registrationId: string; name: string; roomId: string | null }[];
+  teams: { registrationId: string; name: string; roomId: string | null; players?: { playerId: string; name: string; inGameName: string | null }[] }[];
   groups: { id: string; label: string; closed: boolean }[];
+  /** matchRoomId -> playerId -> kills, for matches whose players' kills were entered */
+  playerKills?: Record<string, Record<string, number>>;
   editable: boolean;
 }) {
   const router = useRouter();
@@ -42,6 +46,8 @@ export default function ResultsPanel({
   // Open on the first match that has no results yet, else the last one.
   const current = matches.find((m) => m.id === matchId) ?? matches.find((m) => m.resultCount === 0) ?? matches[matches.length - 1] ?? null;
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [pDrafts, setPDrafts] = useState<Record<string, PlayerDraft>>({});
+  const [openPlayers, setOpenPlayers] = useState<Record<string, boolean>>({});
   const groupClosed = groups.find((g) => g.id === roomId)?.closed ?? false;
   const canEdit = editable && !groupClosed;
   const [busy, setBusy] = useState<string | null>(null);
@@ -96,10 +102,40 @@ export default function ResultsPanel({
   const setCell = (m: { id: string; number: number }, regId: string, patch: Partial<{ p: string; k: string }>) =>
     setDrafts((d) => ({ ...d, [m.id]: { ...draftFor(m), [regId]: { ...draftFor(m)[regId], ...patch } } }));
 
+  // Players' kills: what was typed, else what is saved. Blank = the player didn't join this match.
+  const playersDraft = (m: { id: string }, t: { registrationId: string; players?: { playerId: string }[] }): Record<string, string> => {
+    const typed = pDrafts[m.id]?.[t.registrationId];
+    if (typed) return typed;
+    const saved = playerKills?.[m.id] ?? {};
+    const out: Record<string, string> = {};
+    for (const p of t.players ?? []) if (saved[p.playerId] !== undefined) out[p.playerId] = String(saved[p.playerId]);
+    return out;
+  };
+  const setPlayerKills = (m: { id: string }, t: { registrationId: string; players?: { playerId: string }[] }, playerId: string, value: string) =>
+    setPDrafts((d) => ({ ...d, [m.id]: { ...(d[m.id] ?? {}), [t.registrationId]: { ...playersDraft(m, t), [playerId]: value } } }));
+  // With players' kills entered, the team's kills are their sum.
+  const playerSum = (m: { id: string }, t: { registrationId: string; players?: { playerId: string }[] }): number | null => {
+    const vals = Object.values(playersDraft(m, t)).filter((v) => v.trim() !== "");
+    return vals.length > 0 ? vals.reduce((n, v) => n + (Number(v) || 0), 0) : null;
+  };
+
   const rowsFor = (m: { id: string; number: number }) => {
     const d = draftFor(m);
     return roomTeams
-      .map((t) => ({ registrationId: t.registrationId, placement: d[t.registrationId]?.p.trim() === "" ? null : Number(d[t.registrationId]?.p), kills: d[t.registrationId]?.k.trim() === "" ? 0 : Number(d[t.registrationId]?.k), hasKills: (d[t.registrationId]?.k.trim() ?? "") !== "" }))
+      .map((t) => {
+        const sum = playerSum(m, t);
+        const typedKills = d[t.registrationId]?.k.trim() ?? "";
+        const players = Object.entries(playersDraft(m, t))
+          .filter(([, v]) => v.trim() !== "")
+          .map(([playerId, v]) => ({ playerId, kills: Number(v) }));
+        return {
+          registrationId: t.registrationId,
+          placement: d[t.registrationId]?.p.trim() === "" ? null : Number(d[t.registrationId]?.p),
+          kills: sum !== null ? sum : typedKills === "" ? 0 : Number(typedKills),
+          hasKills: sum !== null || typedKills !== "",
+          players,
+        };
+      })
       .filter((r) => r.placement !== null || r.hasKills);
   };
   const problemFor = (m: { id: string; number: number }): string | null => {
@@ -116,11 +152,12 @@ export default function ResultsPanel({
   async function saveMatch(m: { id: string; number: number }) {
     const problem = problemFor(m);
     if (problem) return setError(problem);
-    const rows = rowsFor(m).map((r) => ({ registrationId: r.registrationId, placement: r.placement, kills: r.kills }));
+    const rows = rowsFor(m).map((r) => ({ registrationId: r.registrationId, placement: r.placement, kills: r.kills, players: r.players }));
     const r = await call(`save-${m.id}`, `/api/organizer/match-rooms/${m.id}/results`, "PUT", { rows });
     if (r.ok) {
       toast(`Match ${m.number} saved. Its room details were deleted.`, "success", 4500);
       setDrafts((d) => { const { [m.id]: _gone, ...rest } = d; void _gone; return rest; });
+      setPDrafts((d) => { const { [m.id]: _gone, ...rest } = d; void _gone; return rest; });
       router.refresh();
     }
   }
@@ -235,23 +272,68 @@ export default function ResultsPanel({
                     <tbody>
                       {roomTeams.map((t) => {
                         const cell = d[t.registrationId] ?? { p: "", k: "" };
+                        const sum = playerSum(m, t);
+                        const killsShown = sum !== null ? String(sum) : cell.k;
                         const pNum = cell.p.trim() === "" ? null : Number(cell.p);
-                        const pts = pNum !== null && Number.isInteger(pNum) && pNum >= 1 ? scoreRow(scoring, { placement: pNum, kills: Number(cell.k) || 0 }).total : null;
+                        const pts = pNum !== null && Number.isInteger(pNum) && pNum >= 1 ? scoreRow(scoring, { placement: pNum, kills: Number(killsShown) || 0 }).total : null;
+                        const players = t.players ?? [];
+                        const pOpen = !!openPlayers[`${m.id}:${t.registrationId}`];
+                        const pd = playersDraft(m, t);
                         const dup = pNum !== null && dups.has(String(pNum));
                         return (
-                          <tr key={t.registrationId} className="border-t border-bk-border">
-                            <td className="px-3 py-1.5 text-bk-heading">{t.name}</td>
+                          <Fragment key={t.registrationId}>
+                          <tr className="border-t border-bk-border">
+                            <td className="px-3 py-1.5 text-bk-heading">
+                              {t.name}
+                              {players.length > 0 && (
+                                <button
+                                  type="button"
+                                  className="ml-2 font-sans text-[11px] text-bk-gold-light underline"
+                                  aria-expanded={pOpen}
+                                  onClick={() => setOpenPlayers((o) => ({ ...o, [`${m.id}:${t.registrationId}`]: !pOpen }))}
+                                >
+                                  {pOpen ? "Hide players" : sum !== null ? `Players (${Object.values(pd).filter((v) => v.trim() !== "").length} joined)` : "Players"}
+                                </button>
+                              )}
+                            </td>
                             <td className="px-2 py-1.5">
                               <input aria-label={`${t.name} placement`} type="number" inputMode="numeric" min={1} value={cell.p} disabled={!canEdit}
                                 onChange={(e) => setCell(m, t.registrationId, { p: e.target.value })}
                                 className={`${inputClass} text-center ${dup ? "border-bk-live" : ""}`} />
                             </td>
                             <td className="px-2 py-1.5">
-                              <input aria-label={`${t.name} kills`} type="number" inputMode="numeric" min={0} max={SCORING_LIMITS.maxKills} value={cell.k} disabled={!canEdit}
+                              <input aria-label={`${t.name} kills`} type="number" inputMode="numeric" min={0} max={SCORING_LIMITS.maxKills} value={killsShown} disabled={!canEdit || sum !== null}
+                                title={sum !== null ? "The sum of the players' kills" : undefined}
                                 onChange={(e) => setCell(m, t.registrationId, { k: e.target.value })} className={`${inputClass} text-center`} />
                             </td>
                             <td className="px-2 py-1.5 text-right font-mono text-bk-heading">{pts ?? "–"}</td>
                           </tr>
+                          {pOpen && (
+                            <tr className="bg-bk-surface/40">
+                              <td colSpan={4} className="px-3 py-2">
+                                <p className="font-sans text-[11px] text-bk-muted mb-1">Kills per player. Leave a player blank if they didn&apos;t join this match. The team&apos;s kills become the total.</p>
+                                <ul className="grid gap-2 sm:grid-cols-2">
+                                  {players.map((p) => (
+                                    <li key={p.playerId} className="flex items-center gap-2">
+                                      <span className="min-w-0 flex-1 font-sans text-[13px] text-bk-heading break-words">
+                                        {p.inGameName ?? p.name}
+                                        {p.inGameName && p.inGameName !== p.name && <span className="text-bk-muted"> ({p.name})</span>}
+                                      </span>
+                                      <input
+                                        aria-label={`${p.inGameName ?? p.name} kills`}
+                                        type="number" inputMode="numeric" min={0} max={99}
+                                        value={pd[p.playerId] ?? ""}
+                                        disabled={!canEdit}
+                                        onChange={(e) => setPlayerKills(m, t, p.playerId, e.target.value)}
+                                        className={`${inputClass} !w-[84px] text-center`}
+                                      />
+                                    </li>
+                                  ))}
+                                </ul>
+                              </td>
+                            </tr>
+                          )}
+                          </Fragment>
                         );
                       })}
                     </tbody>

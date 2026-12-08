@@ -189,9 +189,10 @@ model GameRequest {
 // ------------------------------------------------------------
 
 model PlayerProfile {
-  id     String @id @default(uuid())
-  userId String @unique
-  user   User   @relation(fields: [userId], references: [id])
+  matchKills         PlayerMatchKills[]
+  id                 String              @id @default(uuid())
+  userId             String              @unique
+  user               User                @relation(fields: [userId], references: [id])
   stageSlotPurchases StageSlotPurchase[]
 
   // Required at the form/API level, nullable here so existing users
@@ -1038,6 +1039,8 @@ model PlayerGameRating {
 }
 
 model Tournament {
+  // When the top-fraggers list goes public: hidden | after_group | after_event.
+  fraggersVisibility String           @default("hidden")
   // This tournament's own points table; null = use the game's. resultsPublishedAt: when the final rank and
   // points were copied onto the entries.
   scoring            Json?
@@ -1264,16 +1267,17 @@ enum MatchRoomState {
 // Everyone in the group sees the match list; the ID and password appear only at revealAt and stop
 // being served expiryMinutes later.
 model MatchRoom {
+  playerKills  PlayerMatchKills[]
   results      MatchResult[]
-  id           String          @id @default(uuid())
+  id           String             @id @default(uuid())
   tournamentId String
-  tournament   Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  tournament   Tournament         @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   // null = the tournament has no groups, so every team plays this match.
   groupId      String?
-  group        TournamentRoom? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  group        TournamentRoom?    @relation(fields: [groupId], references: [id], onDelete: Cascade)
   // Optional: which stage (qualifier, final ...) this match belongs to.
   stageId      String?
-  stage        Stage?          @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  stage        Stage?             @relation(fields: [stageId], references: [id], onDelete: SetNull)
 
   number Int // 1, 2, 3 ... the order players see
   name   String?
@@ -1357,8 +1361,8 @@ model Stage {
   // (blank = the stage's start time).
   slotCount           Int?
   slotCurrency        String?
-  directPriceAmount   Decimal? @db.Decimal(14, 2)
-  comebackPriceAmount Decimal? @db.Decimal(14, 2)
+  directPriceAmount   Decimal?            @db.Decimal(14, 2)
+  comebackPriceAmount Decimal?            @db.Decimal(14, 2)
   slotSalesCloseAt    DateTime?
   slotPurchases       StageSlotPurchase[]
 
@@ -1488,18 +1492,24 @@ model TeamEntry {
 }
 
 model TeamMember {
-  id          String        @id @default(uuid())
+  // The handle this player uses in the game, for this tournament.
+  inGameName  String?
+  matchKills  PlayerMatchKills[]
+  id          String             @id @default(uuid())
   teamEntryId String
-  teamEntry   TeamEntry     @relation(fields: [teamEntryId], references: [id])
+  teamEntry   TeamEntry          @relation(fields: [teamEntryId], references: [id])
   playerId    String
-  player      PlayerProfile @relation(fields: [playerId], references: [id])
+  player      PlayerProfile      @relation(fields: [playerId], references: [id])
 }
 
 model Registration {
-  matchResults MatchResult[]
-  id           String        @id @default(uuid())
-  tournamentId String
-  tournament   Tournament    @relation(fields: [tournamentId], references: [id])
+  // For a solo entry: the registrant's in-game name (team members have their own).
+  inGameName       String?
+  playerMatchKills PlayerMatchKills[]
+  matchResults     MatchResult[]
+  id               String             @id @default(uuid())
+  tournamentId     String
+  tournament       Tournament         @relation(fields: [tournamentId], references: [id])
 
   playerId    String?
   player      PlayerProfile? @relation(fields: [playerId], references: [id])
@@ -1535,13 +1545,13 @@ model Registration {
   institutionApprovedAt   DateTime?
 
   // LAN check-in (a team entry checks in as one unit).
-  checkInStatus   CheckInStatus @default(pending)
+  checkInStatus   CheckInStatus       @default(pending)
   checkedInAt     DateTime?
-  checkInAttempts Int           @default(0) // wrong-code tries; locks self check-in at 5
+  checkInAttempts Int                 @default(0) // wrong-code tries; locks self check-in at 5
   stageEntries    StageEntry[]
-  addedBy         AddedBy       @default(self)
+  addedBy         AddedBy             @default(self)
   // Bought straight into a later stage (stage slots): never takes a seat in the tournament's own pool or rooms.
-  fromStageSlot   Boolean       @default(false)
+  fromStageSlot   Boolean             @default(false)
   slotPurchases   StageSlotPurchase[]
 
   // The room this entry plays in (null on older single-room tournaments, and while waitlisted).
@@ -3657,18 +3667,18 @@ enum StageSlotStatus {
 }
 
 model StageSlotPurchase {
-  id           String        @id @default(uuid())
+  id           String          @id @default(uuid())
   stageId      String
-  stage        Stage         @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  stage        Stage           @relation(fields: [stageId], references: [id], onDelete: Cascade)
   tournamentId String
-  tournament   Tournament    @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  tournament   Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   kind         StageSlotKind
   status       StageSlotStatus @default(pending)
 
   // The player who bought it (for a team: the one registering the team) and whoever paid.
-  playerId    String
-  player      PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  payerUserId String?
+  playerId       String
+  player         PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  payerUserId    String?
   // comeback: the team's existing registration (set at purchase). direct: set when approved.
   registrationId String?
   registration   Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
@@ -3678,9 +3688,9 @@ model StageSlotPurchase {
   memberPlayerIds      String[] @default([])
   customFieldResponses Json?
 
-  priceAmount     Decimal @db.Decimal(14, 2)
-  priceCurrency   String
-  paymentProofUrl String?
+  priceAmount      Decimal @db.Decimal(14, 2)
+  priceCurrency    String
+  paymentProofUrl  String?
   paymentReference String?
 
   decidedAt    DateTime?
@@ -3692,4 +3702,23 @@ model StageSlotPurchase {
   @@index([playerId])
   @@index([tournamentId])
   @@index([registrationId])
+}
+
+// Kills of one player in one match. Only players who joined the match have a row; one without a row was
+// absent. A team's kills in the match are the sum of its players' rows when they were entered.
+model PlayerMatchKills {
+  id             String        @id @default(uuid())
+  matchRoomId    String
+  matchRoom      MatchRoom     @relation(fields: [matchRoomId], references: [id], onDelete: Cascade)
+  registrationId String
+  registration   Registration  @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  playerId       String
+  player         PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  kills          Int           @default(0)
+  teamMember     TeamMember?   @relation(fields: [teamMemberId], references: [id])
+  teamMemberId   String?
+
+  @@unique([matchRoomId, playerId])
+  @@index([registrationId])
+  @@index([playerId])
 }

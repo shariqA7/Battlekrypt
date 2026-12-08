@@ -150,6 +150,36 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;|&ap
   ok("panel: a game with no table asks for one and shows no grid", none.includes("Valorant has no points table yet") && none.includes("Set points system") && !none.includes("Save Match"));
   ok("panel: read-only when not editable", !panel({ editable: false }).includes("Save Match 3") && !panel({ editable: false }).includes("Publish final results"));
 
+  // --- players' kills, the fraggers setting and in-game names
+  const { default: FraggersPanel } = await import("../components/tournaments/FraggersPanel");
+  const { default: InGameNamesPanel } = await import("../components/tournaments/InGameNamesPanel");
+  const teamsWithPlayers = [
+    { registrationId: "A", name: "S2G Esports", roomId: "g1", players: [{ playerId: "p1", name: "Ali", inGameName: "MAMBAxSR" }, { playerId: "p2", name: "Sam", inGameName: null }] },
+    { registrationId: "B", name: "NS RedForce", roomId: "g1", players: [] },
+    { registrationId: "D", name: "Tianba", roomId: "g2", players: [{ playerId: "p9", name: "Zed", inGameName: null }] },
+  ];
+  const pk = text(renderToString(<ResultsPanel tournamentId="t" gameName="PUBG Mobile" scoring={{ placement: [10, 6, 5, 4, 3, 2, 1, 1], killPoints: 1 }} source="game" note={null} hasGamePreset
+    view={adminView as never} teams={teamsWithPlayers} groups={[{ id: "g1", label: "Group A", closed: false }, { id: "g2", label: "Group B", closed: false }]}
+    playerKills={{ m4: { p1: 2, p2: 3 } }} editable />));
+  ok("players: a team with players offers a Players toggle, a team without doesn't", pk.includes("Players") && (pk.match(/Players/g) ?? []).length >= 1);
+  ok("players: saved per-player kills show how many joined", pk.includes("Players (2 joined)"));
+  ok("players: the list stays closed until opened", !pk.includes("Leave a player blank if they didn't join"));
+
+  const fr = (extra: object = {}) => text(renderToString(<FraggersPanel tournamentId="t" mode="after_group" editable
+    lists={[{ groupId: "g1", label: "Top fraggers · Group A", visible: false, fraggers: [{ rank: 1, name: "MAMBAxSR", teamName: "S2G Esports", logoUrl: null, kind: "team", kills: 9, matches: 2, bestMatch: 5 }] }]} {...extra} />));
+  const frp = fr();
+  ok("fraggers: the three choices", frp.includes("Don't show it") && frp.includes("After each group's results are closed") && frp.includes("After the tournament or session ends"));
+  ok("fraggers: a preview says it isn't public yet", frp.includes("MAMBAxSR") && frp.includes("S2G Esports") && frp.includes("not public yet"));
+  ok("fraggers: a public list says so", fr({ lists: [{ groupId: null, label: "Top fraggers", visible: true, fraggers: [{ rank: 1, name: "X", teamName: "T", logoUrl: null, kind: "team", kills: 1, matches: 1, bestMatch: 1 }] }] }).includes("public"));
+  ok("fraggers: no kills yet", fr({ lists: [] }).includes("No player kills entered yet."));
+  ok("fraggers: read-only when not editable", !fr({ editable: false }).includes("Save"));
+
+  const ign = renderToString(<InGameNamesPanel tournamentId="t" teams={teamsWithPlayers} editable />);
+  ok("names: an input for each player, the platform name as placeholder", ign.includes("In-game names") && ign.includes("MAMBAxSR") && ign.includes("placeholder=\"Sam\"") && ign.includes("placeholder=\"Zed\""));
+  ok("names: a team with no players is skipped", !ign.includes("NS RedForce"));
+  ok("names: nothing when no team has players", renderToString(<InGameNamesPanel tournamentId="t" teams={[teamsWithPlayers[1]]} editable />) === "");
+  ok("names: no save button when read-only", !text(renderToString(<InGameNamesPanel tournamentId="t" teams={teamsWithPlayers} editable={false} />)).includes("Save names"));
+
   // --- the player's panel renders nothing until data loads (no crash on the server)
   ok("my entry: nothing before it loads", renderToString(<MyEntryPanel tournamentId="t" />) === "");
 
