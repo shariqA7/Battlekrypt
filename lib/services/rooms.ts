@@ -52,7 +52,7 @@ export interface SeatState {
 export async function loadSeatState(db: Db, tournamentId: string): Promise<SeatState> {
   const [rooms, held, waiting] = await Promise.all([
     db.tournamentRoom.findMany({ where: { tournamentId }, orderBy: [{ number: "asc" }] }),
-    db.registration.groupBy({ by: ["roomId"], where: { tournamentId, status: { in: [...SEAT_HOLDING] } }, _count: { _all: true } }),
+    db.registration.groupBy({ by: ["roomId"], where: { tournamentId, fromStageSlot: false, status: { in: [...SEAT_HOLDING] } }, _count: { _all: true } }),
     db.registration.findMany({
       where: { tournamentId, status: "waitlisted" },
       select: { id: true, waitlistedAt: true, registeredAt: true },

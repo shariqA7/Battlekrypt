@@ -44,6 +44,8 @@ import { notifyResultsPosted, notifyTournamentCancelled, notifyTournamentStarted
 import { countriesInRegion, type RegionKey } from "@/lib/geo-data";
 import { checkAgainstPool, replacePrizeTiers, type PrizeTierInput } from "@/lib/services/prize-tiers";
 import { hybridStagesError } from "@/lib/services/stages";
+import { tournamentSellsSlots } from "@/lib/services/stage-slots";
+import { tierCanSellSlots, TIER_NO_SLOTS_MESSAGE } from "@/lib/stage-slots";
 import { announceSeatChanges, lockSeats, placeEntry, previewPlacement, refreshSeats, roomForOrganizerAdd, SEAT_TOURNAMENT_SELECT } from "@/lib/services/rooms";
 import { payDeadline } from "@/lib/rooms";
 import type { RefundPolicyKey } from "@/lib/seat-settings";
@@ -174,7 +176,7 @@ export async function getTournamentById(idOrSlug: string) {
         orderBy: [{ position: "asc" }, { id: "asc" }],
         include: { appliesToStage: { select: { id: true, name: true } } },
       },
-      _count: { select: { registrations: { where: { status: { in: ["pending", "approved"] } } } } },
+      _count: { select: { registrations: { where: { fromStageSlot: false, status: { in: ["pending", "approved"] } } } } },
     },
   });
   if (!tournament) return null;
@@ -399,6 +401,11 @@ export async function publishTournament(tournamentId: string, organizerId: strin
     };
   }
 
+  // S and National events can't sell stage slots (a draft may have been set up under a lower tier).
+  if (!tierCanSellSlots(tournament.competitiveTier) && (await tournamentSellsSlots(tournamentId))) {
+    return { error: "tier_no_slots" as const, message: TIER_NO_SLOTS_MESSAGE };
+  }
+
   // Competitive-tier prize-pool floor (spec §9) — checked in USD-equivalent
   // regardless of which currency the organizer entered, via live FX
   // conversion (see lib/currency-fx.ts). "none" isn't a competitive tier —
@@ -457,8 +464,9 @@ export async function publishTournament(tournamentId: string, organizerId: strin
 // disqualified ones don't (see registerForTournament). Used both for the
 // capacity check and to show organizers how many slots are actually open.
 async function getActiveRegistrationCount(tournamentId: string) {
+  // Teams that bought straight into a later stage (stage slots) never hold a seat in the main pool.
   return prisma.registration.count({
-    where: { tournamentId, status: { in: ["pending", "approved"] } },
+    where: { tournamentId, fromStageSlot: false, status: { in: ["pending", "approved"] } },
   });
 }
 
@@ -944,7 +952,7 @@ export async function getMyTournaments(organizerId: string) {
     where: { organizerId },
     include: {
       game: true,
-      _count: { select: { registrations: { where: { status: { in: ["pending", "approved"] } } } } },
+      _count: { select: { registrations: { where: { fromStageSlot: false, status: { in: ["pending", "approved"] } } } } },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -1287,6 +1295,10 @@ export async function updateTournament(
     data.competitiveTier !== undefined && data.competitiveTier !== tournament.competitiveTier;
   if (tierChanged && tournament.status !== "draft") {
     return { error: "tier_locked" as const };
+  }
+  // S and National events can't sell stage slots: remove the paid slots before moving up to one of them.
+  if (tierChanged && data.competitiveTier && !tierCanSellSlots(data.competitiveTier) && (await tournamentSellsSlots(tournamentId))) {
+    return { error: "tier_no_slots" as const, message: TIER_NO_SLOTS_MESSAGE };
   }
 
   // Editing the tier or the prize pool while an S/National submission is
