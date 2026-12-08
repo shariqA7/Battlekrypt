@@ -111,6 +111,18 @@ export async function cancelMatchRoom(organizerId: string, matchRoomId: string, 
   return { room: roomViewFor(updated, new Date()) };
 }
 
+/** The match is over: the room is marked finished and its stored ID and password are deleted. */
+export async function endMatchRoom(organizerId: string, matchRoomId: string): Promise<RecoveryResult> {
+  const room = await ownedRoom(organizerId, matchRoomId);
+  if (!room) return { error: "not_found" };
+  if (room.state !== "active") return { error: "room_closed" };
+  const updated = await prisma.matchRoom.update({
+    where: { id: matchRoomId },
+    data: { state: "completed", roomId: null, roomPassword: null, credentialsSetAt: null },
+  });
+  return { room: roomViewFor(updated, new Date()) };
+}
+
 /**
  * How many rooms are open right now (their ID and password are being shown) for a team's group. Used
  * after a team is removed: it has already seen those details, so the organizer should reissue the room.

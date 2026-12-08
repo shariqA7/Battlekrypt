@@ -105,11 +105,14 @@ model StaffPermission {
 }
 
 model Game {
-  id         String   @id @default(uuid())
-  name       String   @unique
-  category   String?
-  isApproved Boolean  @default(true)
-  createdAt  DateTime @default(now())
+  // The game's official points table for match results ({ placement: number[], killPoints }); null = none.
+  scoringPreset Json?
+  scoringNote   String?
+  id            String   @id @default(uuid())
+  name          String   @unique
+  category      String?
+  isApproved    Boolean  @default(true)
+  createdAt     DateTime @default(now())
 
   // Display group and roster rules (see lib/game-catalog.ts). All optional: a game with no
   // rules (for example one added through "Request a game") has no limits beyond a club's plan.
@@ -1034,12 +1037,16 @@ model PlayerGameRating {
 }
 
 model Tournament {
-  id          String           @id @default(uuid())
-  slug        String           @unique
-  organizerId String
-  organizer   OrganizerProfile @relation(fields: [organizerId], references: [id])
-  gameId      String
-  game        Game             @relation(fields: [gameId], references: [id])
+  // This tournament's own points table; null = use the game's. resultsPublishedAt: when the final rank and
+  // points were copied onto the entries.
+  scoring            Json?
+  resultsPublishedAt DateTime?
+  id                 String           @id @default(uuid())
+  slug               String           @unique
+  organizerId        String
+  organizer          OrganizerProfile @relation(fields: [organizerId], references: [id])
+  gameId             String
+  game               Game             @relation(fields: [gameId], references: [id])
 
   name        String
   description String?
@@ -1255,6 +1262,7 @@ enum MatchRoomState {
 // Everyone in the group sees the match list; the ID and password appear only at revealAt and stop
 // being served expiryMinutes later.
 model MatchRoom {
+  results      MatchResult[]
   id           String          @id @default(uuid())
   tournamentId String
   tournament   Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
@@ -1475,9 +1483,10 @@ model TeamMember {
 }
 
 model Registration {
-  id           String     @id @default(uuid())
+  matchResults MatchResult[]
+  id           String        @id @default(uuid())
   tournamentId String
-  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  tournament   Tournament    @relation(fields: [tournamentId], references: [id])
 
   playerId    String?
   player      PlayerProfile? @relation(fields: [playerId], references: [id])
@@ -3599,4 +3608,19 @@ model TournamentPostponement {
   createdAt     DateTime   @default(now())
 
   @@index([tournamentId, createdAt])
+}
+
+// One team's placement and kills in one match (a MatchRoom). Points are NOT stored: they are worked out
+// from these numbers and the points table (lib/scoring.ts), so changing the table re-scores everything.
+model MatchResult {
+  id             String       @id @default(uuid())
+  matchRoomId    String
+  matchRoom      MatchRoom    @relation(fields: [matchRoomId], references: [id], onDelete: Cascade)
+  registrationId String
+  registration   Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  placement      Int // 1 = won the match
+  kills          Int          @default(0)
+
+  @@unique([matchRoomId, registrationId])
+  @@index([registrationId])
 }

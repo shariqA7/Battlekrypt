@@ -73,3 +73,41 @@ export function groupQualificationView(g: GroupQualificationInput): GroupQualifi
 export function isEliminated(p: { groupFinalized: boolean; hasTargetStage: boolean; teamQualified: boolean }): boolean {
   return p.hasTargetStage && p.groupFinalized && !p.teamQualified;
 }
+
+export interface RankedTeam {
+  registrationId: string;
+  rank: number;
+  /** matches the team has a result in; a team with none didn't play and can't qualify */
+  played: number;
+}
+
+export interface QualifierPick {
+  /** teams that go through without any doubt */
+  qualified: string[];
+  /** teams level on every tie-break across the cut line: the organizer must pick `slots` of them */
+  tied: string[];
+  slots: number;
+}
+
+/**
+ * The top N of a group from its standings (best first). If teams level on every tie-break straddle the
+ * cut line, they are returned as `tied` with the number of places left, instead of being picked at random.
+ * Teams that played no match are never picked.
+ */
+export function pickQualifiers(standings: readonly RankedTeam[], n: number): QualifierPick {
+  const eligible = standings.filter((s) => s.played > 0);
+  if (eligible.length <= n) return { qualified: eligible.map((s) => s.registrationId), tied: [], slots: 0 };
+  const cutRank = eligible[n - 1].rank;
+  if (eligible[n].rank !== cutRank) return { qualified: eligible.slice(0, n).map((s) => s.registrationId), tied: [], slots: 0 };
+  const above = eligible.filter((s) => s.rank < cutRank);
+  const tied = eligible.filter((s) => s.rank === cutRank);
+  return { qualified: above.map((s) => s.registrationId), tied: tied.map((s) => s.registrationId), slots: n - above.length };
+}
+
+/** The next team in line after those already through (for "promote next team"): several if they are level. */
+export function nextInLine(standings: readonly RankedTeam[], advanced: ReadonlySet<string>): string[] {
+  const rest = standings.filter((s) => s.played > 0 && !advanced.has(s.registrationId));
+  if (rest.length === 0) return [];
+  const best = rest[0].rank;
+  return rest.filter((s) => s.rank === best).map((s) => s.registrationId);
+}

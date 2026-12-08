@@ -32,6 +32,9 @@ import RoomsPanel from "@/components/tournaments/RoomsPanel";
 import GroupDrawPanel from "@/components/tournaments/GroupDrawPanel";
 import PostponePanel from "@/components/tournaments/PostponePanel";
 import QualificationPanel from "@/components/tournaments/QualificationPanel";
+import ResultsPanel from "@/components/tournaments/ResultsPanel";
+import { effectiveScoring, getResultsAdminView } from "@/lib/services/match-results";
+import { isHeadToHead } from "@/lib/game-rules";
 import RefundsPanel from "@/components/tournaments/RefundsPanel";
 import { getSeatSummary, refreshSeats } from "@/lib/services/rooms";
 import { listRefunds } from "@/lib/services/withdrawals";
@@ -105,6 +108,13 @@ export default async function ManageTournamentPage({
   const capacity = await getTournamentCapacity(id);
   const seatSummary = await getSeatSummary(id);
   const seats = seatSummary ? toPublicSeats(seatSummary) : null;
+  // Per-match results suit lobby games (battle royales and the like). Head-to-head games run as brackets.
+  const hasMatchRooms = (await prisma.matchRoom.count({ where: { tournamentId: id } })) > 0;
+  const showResults =
+    !["draft", "cancelled"].includes(tournament.status) &&
+    (hasMatchRooms || tournament.format === "points_table" || !!seats?.hasRooms || (!isHeadToHead(tournament.game) && tournament.game.scoringPreset != null));
+  const resultsScoring = showResults ? await effectiveScoring(id) : null;
+  const resultsAdmin = showResults ? await getResultsAdminView(id, organizerProfile.id) : null;
   const refundList = tournament.entryType === "paid" ? await listRefunds(id, organizerProfile.id) : null;
   const refundRows = refundList && "rows" in refundList ? refundList.rows.map((r) => ({ ...r, withdrawnAt: r.withdrawnAt.toISOString() })) : [];
   // Once anyone holds or queues for a seat, the refund policy they agreed to is fixed.
@@ -327,6 +337,21 @@ export default async function ManageTournamentPage({
             }}
             game={{ name: tournament.game.name, maxPerMatch: tournament.game.maxPerMatch, teamSizeMax: tournament.game.teamSizeMax }}
             tournamentStart={tournament.startAt ? tournament.startAt.toISOString() : null}
+          />
+        )}
+
+        {showResults && resultsAdmin && !resultsAdmin.error && resultsScoring && (
+          <ResultsPanel
+            tournamentId={id}
+            gameName={tournament.game.name}
+            scoring={resultsScoring.scoring}
+            source={resultsScoring.source}
+            note={resultsScoring.note}
+            hasGamePreset={tournament.game.scoringPreset != null}
+            view={resultsAdmin.view}
+            teams={resultsAdmin.teams}
+            groups={resultsAdmin.groups}
+            editable={tournament.status !== "cancelled"}
           />
         )}
         <RefundsPanel

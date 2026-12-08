@@ -20,7 +20,8 @@ export type RoomError =
   | "group_not_found"
   | "stage_not_found"
   | "room_opened"
-  | "room_limit";
+  | "room_limit"
+  | "has_results";
 
 export interface Fail {
   error: RoomError;
@@ -49,6 +50,7 @@ export interface OrganizerRoomView {
   canDelete: boolean;
   canReissue: boolean;
   canCancel: boolean;
+  canEnd: boolean;
   forfeitReason: string | null;
   reissues: number;
 }
@@ -78,6 +80,7 @@ function toView(r: RoomRow, now: Date): OrganizerRoomView {
     canDelete: canDeleteRoom(r, now),
     canReissue: checkReissue(r, now) === null,
     canCancel: r.state === "active",
+    canEnd: r.state === "active" && (matchRoomPhase(r, now) === "live" || matchRoomPhase(r, now) === "expired"),
     forfeitReason: r.forfeitReason,
     reissues: Math.max(0, r.attempt - 1),
   };
@@ -288,6 +291,7 @@ export async function deleteMatchRoom(organizerId: string, matchRoomId: string):
   });
   if (!room || room.tournament.organizerId !== organizerId) return { error: "not_found" };
   if (!canDeleteRoom(room, new Date())) return { error: "room_opened" };
+  if ((await prisma.matchResult.count({ where: { matchRoomId } })) > 0) return { error: "has_results" };
   await prisma.matchRoom.delete({ where: { id: matchRoomId } });
   return { ok: true };
 }

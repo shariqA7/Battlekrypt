@@ -95,6 +95,61 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;|&ap
   ok("refunds: right buttons per state", rf.includes("Approve refund") && rf.includes("Decline") && rf.includes("I sent the refund"));
   ok("refunds: empty list renders nothing", renderToString(<RefundsPanel rows={[]} policy="no_refund" cutoffHours={1} />) === "");
 
+  // --- results table (public) and results screen (organizer)
+  const { default: ResultsTable } = await import("../components/tournaments/ResultsTable");
+  const { default: ResultsPanel } = await import("../components/tournaments/ResultsPanel");
+  const cell = (matchNumber: number, placement: number, kills: number, placementPoints: number) => ({ registrationId: "x", matchNumber, placement, kills, placementPoints, killPoints: kills, total: placementPoints + kills });
+  const row = (id: string, name: string, rank: number, total: number, kind: "team" | "solo", logoUrl: string | null, matches: Record<number, ReturnType<typeof cell>>) =>
+    ({ registrationId: id, rank, matches, totalPoints: total, placementPoints: total - 5, killPoints: 5, kills: 5, wins: rank === 1 ? 1 : 0, played: Object.keys(matches).length, name, logoUrl, kind });
+  const scope1 = {
+    roomId: "g1", label: "Group A",
+    matches: [{ id: "m1", number: 1, mapName: "Erangel", resultCount: 2 }, { id: "m2", number: 2, mapName: null, resultCount: 2 }],
+    rows: [
+      row("A", "S2G Esports", 1, 29, "team", "https://example.com/s2g.png", { 1: cell(1, 2, 9, 6), 2: cell(2, 1, 4, 10) }),
+      row("B", "NS RedForce", 2, 22, "team", null, { 1: cell(1, 1, 5, 10), 2: cell(2, 3, 2, 5) }),
+      row("C", "Solo Sam", 3, 11, "solo", null, { 1: cell(1, 3, 0, 5) }),
+    ],
+  };
+  const scope2 = { roomId: "g2", label: "Group B", matches: [{ id: "m3", number: 1, mapName: null, resultCount: 1 }], rows: [row("D", "Tianba", 1, 13, "team", null, { 1: cell(1, 1, 3, 10) })] };
+  const resView = { scoring: { placement: [10, 6, 5], killPoints: 1 }, scopes: [scope1, scope2], overall: { roomId: null, label: "All groups", matches: [], rows: [scope1.rows[0], scope2.rows[0], scope1.rows[1]] }, published: false, hasResults: true };
+  const rt = text(renderToString(<ResultsTable view={resView as never} />));
+  ok("results: tabs for All groups and each group", rt.includes("All groups") && rt.includes("Group A") && rt.includes("Group B"));
+  ok("results: the overall table shows rank, team, total, wins and matches", rt.includes("Rank") && rt.includes("Team") && rt.includes("Total") && rt.includes("Wins") && rt.includes("Matches") && rt.includes("S2G Esports") && rt.includes("29"));
+  ok("results: ranks are written 1st, 2nd", rt.includes("1st") && rt.includes("2nd"));
+  const single = text(renderToString(<ResultsTable view={{ ...resView, scopes: [scope1], overall: null } as never} />));
+  ok("results: a single table shows each match with P, K and Pts, and the map", single.includes("Match 1") && single.includes("Match 2") && single.includes("Erangel") && single.includes(" P ") && single.includes(" K ") && single.includes("Pts"));
+  ok("results: placements as ordinals and the legend", single.includes("2nd") && single.includes("3rd") && single.includes("P = placement in the match"));
+  ok("results: a team that skipped a match shows dashes", single.includes("–"));
+  ok("results: no tabs when there is one table", !single.includes("All groups"));
+  const rawRt = renderToString(<ResultsTable view={{ ...resView, scopes: [scope1], overall: null } as never} />);
+  ok("results: a team logo is shown, and teams without one get the placeholder", rawRt.includes("https://example.com/s2g.png") && rawRt.includes("/placeholders/club.svg") && rawRt.includes("/placeholders/avatar"));
+  ok("results: nothing for an empty view", renderToString(<ResultsTable view={{ ...resView, scopes: [], overall: null } as never} />) === "");
+  ok("results: the table scrolls inside its own box", rawRt.includes("overflow-x-auto") && rawRt.includes("sticky"));
+
+  const adminView = { ...resView, scopes: [{ ...scope1, matches: [...scope1.matches, { id: "m4", number: 3, mapName: null, resultCount: 0 }] }, scope2] };
+  const panel = (extra: object = {}) => text(renderToString(<ResultsPanel tournamentId="t" gameName="PUBG Mobile" scoring={{ placement: [10, 6, 5, 4, 3, 2, 1, 1], killPoints: 1 }} source="game" note="Official rules." hasGamePreset
+    view={adminView as never} teams={[{ registrationId: "A", name: "S2G Esports", roomId: "g1" }, { registrationId: "B", name: "NS RedForce", roomId: "g1" }, { registrationId: "D", name: "Tianba", roomId: "g2" }]}
+    groups={[{ id: "g1", label: "Group A", closed: false }, { id: "g2", label: "Group B", closed: false }]} editable {...extra} />));
+  const pn = panel();
+  ok("panel: shows the official points system", pn.includes("Points system") && pn.includes("Official PUBG Mobile table") && pn.includes("1st 10") && pn.includes("8th 1") && pn.includes("1 per kill"));
+  ok("panel: group chips and match tabs, an empty match is flagged, no add-match (matches are rooms)", pn.includes("Group A") && pn.includes("Group B") && pn.includes("Match 1") && pn.includes("Match 3 (empty)") && !pn.includes("+ Add match"));
+  ok("panel: the entry grid has a row and inputs for each team of the group", pn.includes("S2G Esports") && pn.includes("NS RedForce") && !pn.includes("Tianba placement") && pn.includes("Placement") && pn.includes("Kills") && pn.includes("Points"));
+  ok("panel: save, and no remove (rooms are managed above)", pn.includes("Save Match 3") && !pn.includes("Remove Match"));
+  ok("panel: says a blank team didn't play and that saving deletes the room details", pn.includes("left blank didn't play") && pn.includes("deletes its room ID and password"));
+  ok("panel: publishing", pn.includes("Publish final results") && pn.includes("Not published yet") && pn.includes("ranked together on their total points"));
+  ok("panel: can change the points system", pn.includes("Change points system"));
+  ok("panel: the live standings table is included", pn.includes("Standings as players see them"));
+  ok("panel: a published tournament says so", panel({ view: { ...adminView, published: true } }).includes("Published. Saving a changed result asks you to publish again."));
+  const own = panel({ source: "tournament" });
+  ok("panel: a custom table can go back to the official one", own.includes("Your own table") && own.includes("Use the official table"));
+  const closedPanel = panel({ groups: [{ id: "g1", label: "Group A", closed: true }, { id: "g2", label: "Group B", closed: false }] });
+  ok("panel: a closed group can't be edited and says how to reopen it", closedPanel.includes("results are closed") && closedPanel.includes("Reopen them under Qualification") && !closedPanel.includes("Save Match 3"));
+  const noMatches = text(renderToString(<ResultsPanel tournamentId="t" gameName="PUBG Mobile" scoring={{ placement: [10], killPoints: 1 }} source="game" note={null} hasGamePreset view={{ scoring: { placement: [10], killPoints: 1 }, scopes: [{ roomId: "g1", label: "Group A", matches: [], rows: [] }], overall: null, published: false, hasResults: false } as never} teams={[]} groups={[{ id: "g1", label: "Group A", closed: false }]} editable />));
+  ok("panel: a group with no match rooms points to the Rooms section", noMatches.includes("Add a room for each match in the Rooms section"));
+  const none = text(renderToString(<ResultsPanel tournamentId="t" gameName="Valorant" scoring={null} source="none" note={null} hasGamePreset={false} view={{ scoring: null, scopes: [], overall: null, published: false, hasResults: false } as never} teams={[]} groups={[]} editable />));
+  ok("panel: a game with no table asks for one and shows no grid", none.includes("Valorant has no points table yet") && none.includes("Set points system") && !none.includes("Save Match"));
+  ok("panel: read-only when not editable", !panel({ editable: false }).includes("Save Match 3") && !panel({ editable: false }).includes("Publish final results"));
+
   // --- the player's panel renders nothing until data loads (no crash on the server)
   ok("my entry: nothing before it loads", renderToString(<MyEntryPanel tournamentId="t" />) === "");
 

@@ -168,6 +168,15 @@ export default function MatchRoomsManager({ tournamentId }: { tournamentId: stri
     }
   }
 
+  async function endRoom(r: OrganizerRoomView) {
+    if (!window.confirm(`End ${r.name?.trim() || `Room ${r.number}`}? Its room ID and password are deleted.`)) return;
+    const res = await call(r.id, `/api/organizer/match-rooms/${r.id}/end`, "POST");
+    if (res) {
+      setNotice("Room ended. Its details were deleted.");
+      await load();
+    }
+  }
+
   async function remove(r: OrganizerRoomView) {
     if (!window.confirm(`Delete ${r.name?.trim() || `Room ${r.number}`}?`)) return;
     const res = await call(r.id, `/api/organizer/match-rooms/${r.id}`, "DELETE");
@@ -327,6 +336,7 @@ export default function MatchRoomsManager({ tournamentId }: { tournamentId: stri
                     <button type="button" className={ghost} onClick={() => { setAction(null); setError(null); setNotice(null); setForm(formFor(r)); }}>Edit</button>
                   )}
                   {r.state === "active" && r.canDelete && <button type="button" className={ghost} disabled={busy === r.id} onClick={() => remove(r)}>Delete</button>}
+                  {r.canEnd && <button type="button" className={ghost} disabled={busy === r.id} onClick={() => endRoom(r)}>End room</button>}
                   {r.canReissue && <button type="button" className={ghost} onClick={() => openAction("reissue", r)}>Reissue</button>}
                   {r.canCancel && <button type="button" className={ghost} onClick={() => openAction("cancel", r)}>Cancel room</button>}
                 </div>

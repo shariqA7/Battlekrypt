@@ -1,6 +1,7 @@
 // Admin -> Games: add, edit, show/hide and delete games, with their pictures.
 // Every change is written to AdminActionLog. The rules about what is allowed are in
 // lib/game-details.ts (pure); this file talks to the database and to storage.
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createServiceClient } from "@/lib/supabase/admin";
 import {
@@ -30,6 +31,8 @@ export type AdminGameDetail = AdminGameRow & {
   websiteUrl: string | null;
   maxPerMatch: number | null;
   matchLimitNote: string | null;
+  scoringPreset: unknown;
+  scoringNote: string | null;
   usage: { tournaments: number; challenges: number; rosters: number; teams: number; invites: number; templates: number; ratings: number; requests: number };
 };
 
@@ -75,6 +78,7 @@ export async function getGameForAdmin(id: string): Promise<AdminGameDetail | nul
     shortDescription: g.shortDescription, description: g.description, images: g.images,
     developer: g.developer, websiteUrl: g.websiteUrl,
     maxPerMatch: g.maxPerMatch, matchLimitNote: g.matchLimitNote,
+    scoringPreset: g.scoringPreset, scoringNote: g.scoringNote,
     usage: {
       tournaments: g._count.tournaments, challenges: g._count.challenges, rosters: g._count.clubRosters,
       teams: g._count.clubTeams, invites: g._count.clubInvites, templates: g._count.templates,
@@ -97,12 +101,19 @@ export async function removeFromStorage(urls: string[]) {
   }
 }
 
+/** A JSON column is cleared with Prisma.DbNull, not null: turn the admin's "no table" into that. */
+function withJson<T extends { scoringPreset?: unknown }>(d: T) {
+  const { scoringPreset, ...rest } = d;
+  if (scoringPreset === undefined) return rest;
+  return { ...rest, scoringPreset: scoringPreset === null ? Prisma.DbNull : (scoringPreset as Prisma.InputJsonValue) };
+}
+
 export async function createGame(adminId: string, details: Partial<GameDetails> & { name: string }): Promise<{ error: GameError } | { ok: true; id: string }> {
   const clash = await prisma.game.findFirst({ where: { name: { equals: details.name, mode: "insensitive" } }, select: { id: true } });
   if (clash) return { error: "name_taken" };
   try {
     const game = await prisma.game.create({
-      data: { ...details, slug: await uniqueGameSlug(details.name) },
+      data: { ...withJson(details), slug: await uniqueGameSlug(details.name) },
       select: { id: true },
     });
     await log(adminId, "game_created", game.id, details.name);
@@ -124,7 +135,7 @@ export async function updateGame(adminId: string, id: string, patch: Partial<Gam
   }
 
   try {
-    await prisma.game.update({ where: { id }, data: patch });
+    await prisma.game.update({ where: { id }, data: withJson(patch) });
   } catch (e) {
     if (isUniqueViolation(e)) return { error: "name_taken" };
     throw e;
