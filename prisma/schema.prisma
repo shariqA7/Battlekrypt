@@ -1494,12 +1494,11 @@ model TeamEntry {
 model TeamMember {
   // The handle this player uses in the game, for this tournament.
   inGameName  String?
-  matchKills  PlayerMatchKills[]
-  id          String             @id @default(uuid())
+  id          String        @id @default(uuid())
   teamEntryId String
-  teamEntry   TeamEntry          @relation(fields: [teamEntryId], references: [id])
+  teamEntry   TeamEntry     @relation(fields: [teamEntryId], references: [id])
   playerId    String
-  player      PlayerProfile      @relation(fields: [playerId], references: [id])
+  player      PlayerProfile @relation(fields: [playerId], references: [id])
 }
 
 model Registration {
@@ -3715,8 +3714,6 @@ model PlayerMatchKills {
   playerId       String
   player         PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
   kills          Int           @default(0)
-  teamMember     TeamMember?   @relation(fields: [teamMemberId], references: [id])
-  teamMemberId   String?
 
   @@unique([matchRoomId, playerId])
   @@index([registrationId])
