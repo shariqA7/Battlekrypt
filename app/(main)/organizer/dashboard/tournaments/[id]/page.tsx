@@ -33,6 +33,9 @@ import GroupDrawPanel from "@/components/tournaments/GroupDrawPanel";
 import PostponePanel from "@/components/tournaments/PostponePanel";
 import QualificationPanel from "@/components/tournaments/QualificationPanel";
 import ResultsPanel from "@/components/tournaments/ResultsPanel";
+import FraggersPanel from "@/components/tournaments/FraggersPanel";
+import InGameNamesPanel from "@/components/tournaments/InGameNamesPanel";
+import { getFraggers } from "@/lib/services/fraggers";
 import { effectiveScoring, getResultsAdminView } from "@/lib/services/match-results";
 import { isHeadToHead } from "@/lib/game-rules";
 import RefundsPanel from "@/components/tournaments/RefundsPanel";
@@ -115,6 +118,7 @@ export default async function ManageTournamentPage({
     (hasMatchRooms || tournament.format === "points_table" || !!seats?.hasRooms || (!isHeadToHead(tournament.game) && tournament.game.scoringPreset != null));
   const resultsScoring = showResults ? await effectiveScoring(id) : null;
   const resultsAdmin = showResults ? await getResultsAdminView(id, organizerProfile.id) : null;
+  const fraggersAdmin = showResults ? await getFraggers(id) : null;
   const refundList = tournament.entryType === "paid" ? await listRefunds(id, organizerProfile.id) : null;
   const refundRows = refundList && "rows" in refundList ? refundList.rows.map((r) => ({ ...r, withdrawnAt: r.withdrawnAt.toISOString() })) : [];
   // Once anyone holds or queues for a seat, the refund policy they agreed to is fixed.
@@ -351,8 +355,16 @@ export default async function ManageTournamentPage({
             view={resultsAdmin.view}
             teams={resultsAdmin.teams}
             groups={resultsAdmin.groups}
+            playerKills={resultsAdmin.playerKills}
             editable={tournament.status !== "cancelled"}
           />
+        )}
+
+        {showResults && resultsAdmin && !resultsAdmin.error && fraggersAdmin && (
+          <>
+            <FraggersPanel tournamentId={id} mode={fraggersAdmin.mode} lists={fraggersAdmin.lists} editable={tournament.status !== "cancelled"} />
+            <InGameNamesPanel tournamentId={id} teams={resultsAdmin.teams} editable={tournament.status !== "cancelled"} />
+          </>
         )}
         <RefundsPanel
           rows={refundRows}

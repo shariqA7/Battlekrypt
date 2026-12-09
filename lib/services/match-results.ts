@@ -13,6 +13,8 @@ import {
   buildStandings, DEFAULT_TIE_ORDER, parseScoring, scoringPresetFor, validateMatchRows,
   type MatchResultRow, type Scoring, type Standing,
 } from "@/lib/scoring";
+import { sumKills, validatePlayerKills } from "@/lib/fraggers";
+import { publicName } from "@/lib/services/rankings";
 
 export type ResultsError =
   | "not_found" | "forbidden" | "closed" | "no_scoring" | "invalid" | "not_in_group" | "results_closed" | "room_cancelled" | "nothing_to_publish";
@@ -66,12 +68,17 @@ export async function setTournamentScoring(tournamentId: string, organizerId: st
 
 // ---- saving a match's results ----------------------------------------------------------------------
 
-/** The teams that play a match: approved entries of its group (or of the whole tournament when it has none). */
+/** The teams that play a match: approved entries of its group (or of the whole tournament when it has none),
+ *  with the players of each (a team's members, or the solo registrant). */
 async function teamsOf(tournamentId: string, groupId: string | null) {
-  return prisma.registration.findMany({
+  const regs = await prisma.registration.findMany({
     where: { tournamentId, status: "approved", ...(groupId ? { roomId: groupId } : {}) },
-    select: { id: true },
+    select: { id: true, playerId: true, teamEntry: { select: { members: { select: { playerId: true } } } } },
   });
+  return regs.map((r: { id: string; playerId: string | null; teamEntry: { members: { playerId: string }[] } | null }) => ({
+    id: r.id,
+    playerIds: new Set<string>(r.teamEntry ? r.teamEntry.members.map((m) => m.playerId) : r.playerId ? [r.playerId] : []),
+  }));
 }
 
 /**
@@ -81,7 +88,7 @@ async function teamsOf(tournamentId: string, groupId: string | null) {
 export async function saveMatchResults(
   matchRoomId: string,
   organizerId: string,
-  rows: { registrationId: string; placement: unknown; kills: unknown }[],
+  rows: { registrationId: string; placement: unknown; kills: unknown; players?: { playerId: unknown; kills: unknown }[] }[],
 ): Promise<Fail | { error?: undefined; ok: true; saved: number }> {
   const m = await prisma.matchRoom.findUnique({
     where: { id: matchRoomId },
@@ -97,15 +104,34 @@ export async function saveMatchResults(
   const teams = await teamsOf(m.tournamentId, m.groupId);
   const allowed = new Set(teams.map((t) => t.id));
   if (rows.some((r) => !allowed.has(r.registrationId))) return { error: "not_in_group" };
-  const bad = validateMatchRows(rows, teams.length);
+
+  // When a team's players' kills were entered, the team's kills are their sum; only players who joined are listed.
+  const playerRows: { registrationId: string; playerId: string; kills: number }[] = [];
+  const finalRows = rows.map((r) => {
+    const list = Array.isArray(r.players) ? r.players : [];
+    if (list.length === 0) return r;
+    const team = teams.find((t) => t.id === r.registrationId);
+    const problem = validatePlayerKills(list, team?.playerIds ?? new Set());
+    if (problem) return { ...r, kills: NaN, _problem: problem };
+    const typed = list as { playerId: string; kills: number }[];
+    for (const p of typed) playerRows.push({ registrationId: r.registrationId, playerId: p.playerId, kills: p.kills });
+    return { ...r, kills: sumKills(typed) };
+  });
+  const playerProblem = (finalRows as { _problem?: string }[]).find((r) => r._problem)?._problem;
+  if (playerProblem) return { error: "invalid", message: playerProblem };
+  const bad = validateMatchRows(finalRows, teams.length);
   if (bad) return { error: "invalid", message: bad };
 
   await prisma.$transaction(async (tx) => {
     await tx.matchResult.deleteMany({ where: { matchRoomId } });
+    await tx.playerMatchKills.deleteMany({ where: { matchRoomId } });
     if (rows.length > 0) {
       await tx.matchResult.createMany({
-        data: rows.map((r) => ({ matchRoomId, registrationId: r.registrationId, placement: r.placement as number, kills: r.kills as number })),
+        data: finalRows.map((r) => ({ matchRoomId, registrationId: r.registrationId, placement: r.placement as number, kills: r.kills as number })),
       });
+      if (playerRows.length > 0) {
+        await tx.playerMatchKills.createMany({ data: playerRows.map((p) => ({ matchRoomId, ...p })) });
+      }
       if (m.state === "active") {
         await tx.matchRoom.update({
           where: { id: matchRoomId },
@@ -260,24 +286,67 @@ export async function publishResults(tournamentId: string, organizerId: string):
   return { ok: true, teams: table.rows.length };
 }
 
+export interface AdminPlayer {
+  playerId: string;
+  /** the platform name (a minor's real name is never used) */
+  name: string;
+  inGameName: string | null;
+}
+
+export interface AdminTeam {
+  registrationId: string;
+  name: string;
+  roomId: string | null;
+  players: AdminPlayer[];
+}
+
 /** The organizer's working view: every match, including ones with no results yet. */
 export async function getResultsAdminView(
   tournamentId: string,
   organizerId: string,
-): Promise<Fail | { error?: undefined; view: ResultsView; teams: { registrationId: string; name: string; roomId: string | null }[]; groups: { id: string; label: string; closed: boolean }[] }> {
+): Promise<
+  | Fail
+  | {
+      error?: undefined;
+      view: ResultsView;
+      teams: AdminTeam[];
+      groups: { id: string; label: string; closed: boolean }[];
+      /** kills of each player who joined each match: matchRoomId -> playerId -> kills */
+      playerKills: Record<string, Record<string, number>>;
+    }
+> {
   const own = await loadOwned(tournamentId, organizerId);
   if (own.error) return own;
-  const [view, regs, groups] = await Promise.all([
+  const [view, regs, groups, kills] = await Promise.all([
     getResultsView(tournamentId, { includeEmpty: true }),
     prisma.registration.findMany({
       where: { tournamentId, status: "approved" },
-      select: { id: true, roomId: true, teamEntry: { select: { name: true } }, player: { select: { user: { select: { displayName: true } } } } },
+      select: {
+        id: true, roomId: true, inGameName: true,
+        teamEntry: {
+          select: { name: true, members: { select: { inGameName: true, player: { select: { id: true, username: true, birthDate: true, user: { select: { displayName: true } } } } } } },
+        },
+        player: { select: { id: true, username: true, birthDate: true, user: { select: { displayName: true } } } },
+      },
     }),
     prisma.tournamentRoom.findMany({ where: { tournamentId }, orderBy: { number: "asc" } }),
+    prisma.playerMatchKills.findMany({ where: { matchRoom: { tournamentId } }, select: { matchRoomId: true, playerId: true, kills: true } }),
   ]);
+  const playerKills: Record<string, Record<string, number>> = {};
+  for (const k of kills as { matchRoomId: string; playerId: string; kills: number }[]) {
+    (playerKills[k.matchRoomId] ??= {})[k.playerId] = k.kills;
+  }
+  type P = { id: string; username: string | null; birthDate: Date | null; user: { displayName: string } };
+  const asPlayer = (p: P, ign: string | null): AdminPlayer => ({ playerId: p.id, name: publicName(p), inGameName: ign });
   return {
     view,
-    teams: regs.map((r) => ({ registrationId: r.id, name: r.teamEntry?.name ?? r.player?.user.displayName ?? "Player", roomId: r.roomId })),
+    teams: regs.map((r: { id: string; roomId: string | null; inGameName: string | null; teamEntry: { name: string; members: { inGameName: string | null; player: P }[] } | null; player: P | null }) => ({
+      registrationId: r.id,
+      name: r.teamEntry?.name ?? r.player?.user.displayName ?? "Player",
+      roomId: r.roomId,
+      players: r.teamEntry ? r.teamEntry.members.map((m) => asPlayer(m.player, m.inGameName)) : r.player ? [asPlayer(r.player, r.inGameName)] : [],
+    })),
     groups: groups.map((g) => ({ id: g.id, label: roomLabel(g), closed: g.resultsFinalizedAt !== null })),
+    playerKills,
   };
 }

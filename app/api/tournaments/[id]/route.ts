@@ -226,6 +226,12 @@ export async function PATCH(
       { status: 409 }
     );
   }
+  if (result.error === "tier_no_slots") {
+    return NextResponse.json(
+      { error: { code: "tier_no_slots", message: "message" in result && result.message ? result.message : "S and National tier events can't sell stage slots." } },
+      { status: 409 }
+    );
+  }
   if (result.error === "tier_locked") {
     return NextResponse.json(
       {

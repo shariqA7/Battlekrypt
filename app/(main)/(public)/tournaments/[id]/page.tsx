@@ -17,6 +17,7 @@ import MatchRoomsPanel from "./MatchRoomsPanel";
 import FlagButton from "./FlagButton";
 import Standings from "./Standings";
 import ResultsTable from "@/components/tournaments/ResultsTable";
+import TopFraggers from "@/components/tournaments/TopFraggers";
 import { getResultsView } from "@/lib/services/match-results";
 import TrackView from "./TrackView";
 import VoteWidget from "./VoteWidget";
@@ -320,6 +321,8 @@ export default async function TournamentDetailPage({
             ) : (
               <Standings standings={standings} />
             )}
+
+            <TopFraggers tournamentId={full.id} />
 
             <div className="flex flex-wrap items-center justify-between gap-4">
               <VoteWidget tournamentId={tournament.id} />
