@@ -380,6 +380,8 @@ export default function RosterManager({
       {/* ---------------- Invite ---------------- */}
       <section>
         <p className="font-sans font-bold text-bk-heading text-base mb-1">Invite a player</p>
+        {error && <p className="text-bk-live text-[13px] font-sans mb-1" role="alert">{error}</p>}
+        {notice && <p className="text-bk-gold-light text-[13px] font-sans mb-1" role="status">{notice}</p>}
         <p className="font-sans text-bk-muted text-xs mb-3">
           The player joins your roster once they accept. To move someone to another game or
           team, remove them first and invite them again.

@@ -48,7 +48,7 @@ export default function FileUpload({
   const [fileName, setFileName] = useState<string | null>(null);
   const supabase = createClient();
 
-  async function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function upload(e: React.ChangeEvent<HTMLInputElement>) {
     const picked = e.target.files?.[0];
     e.target.value = ""; // lets the same file be chosen again after an error
     if (!picked) return;
@@ -105,11 +105,21 @@ export default function FileUpload({
     setUploading(false);
   }
 
+  // A thrown error (compression, network) must not leave the box stuck on "Uploading...".
+  async function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    try {
+      await upload(e);
+    } catch {
+      setError("The upload didn't finish. Please try again.");
+      setUploading(false);
+    }
+  }
+
   return (
     <div>
       <label className="border border-dashed border-bk-border p-3 flex flex-col items-center justify-center text-center cursor-pointer hover:border-bk-gold-light transition-colors">
         <span className="font-sans text-[11px] text-bk-muted uppercase tracking-[0.5px] mb-1">
-          {uploading ? "Uploading..." : fileName ?? label}
+          {uploading ? "Uploading..." : error ? "Upload failed. Tap to try again" : fileName ? `✓ ${fileName} attached. Tap to change` : label}
         </span>
         <input
           type="file"

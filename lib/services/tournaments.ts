@@ -932,11 +932,14 @@ export async function getRoomForPlayer(stageId: string, playerId: string) {
 }
 
 export async function getMyRegistrations(playerId: string) {
+  // Also list entries this account paid for without being in the lineup.
+  const me = await prisma.playerProfile.findUnique({ where: { id: playerId }, select: { userId: true } });
   return prisma.registration.findMany({
     where: {
       OR: [
         { playerId },
         { teamEntry: { members: { some: { playerId } } } },
+        ...(me ? [{ payerUserId: me.userId }] : []),
       ],
     },
     include: {

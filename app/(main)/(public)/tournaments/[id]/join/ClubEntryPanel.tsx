@@ -37,11 +37,12 @@ interface EntryTerms {
 }
 interface Field { key: string; label: string; type?: string; required?: boolean; url?: string }
 
-const inputClass = "w-full bg-bk-bg border border-bk-border text-bk-heading text-[13px] font-sans px-3 h-[38px]";
+const inputClass = "w-full bg-bk-bg border border-bk-border text-bk-heading text-[13px] font-sans px-3 h-[44px]";
 const labelClass = "block font-sans text-[11px] tracking-[0.8px] uppercase text-bk-muted mb-1.5 mt-4";
 
+const stepClass = "font-sans font-medium text-bk-heading text-[15px] mt-5 mb-2";
 const primaryBtn =
-  "bg-bk-primary text-bk-on-primary font-sans font-bold text-[12px] tracking-[0.8px] uppercase py-2 px-4 disabled:opacity-50";
+  "bg-bk-primary text-bk-on-primary font-sans font-bold text-[12px] tracking-[0.8px] uppercase min-h-[44px] w-full py-2 px-4 disabled:opacity-50";
 
 export default function ClubEntryPanel({
   tournamentId,
@@ -100,9 +101,9 @@ export default function ClubEntryPanel({
   function afterNewEntry(json: { entry?: Parameters<typeof joinOutcomeMessage>[0] }) {
     const asked = roomId ? seats?.rooms.find((r) => r.id === roomId) ?? null : null;
     const outcome = joinOutcomeMessage(json.entry, asked, { paid: !!paid });
-    toast(outcome.text, outcome.kind);
-    if (json.entry?.status === "waitlisted" && slug) router.push(`/tournaments/${slug}`);
-    else router.refresh();
+    if (payNow && json.entry?.status === "pending") toast("Payment sent. Waiting for organizer approval.", "success");
+    else toast(outcome.text, outcome.kind);
+    router.push(json.entry?.status === "waitlisted" && slug ? `/tournaments/${slug}` : "/dashboard");
   }
   // A seat can open between loading the page and pressing the button: ask for payment then.
   function seatJustOpened(code: string | undefined) {
@@ -188,6 +189,9 @@ export default function ClubEntryPanel({
   }
 
   if (!options) return null;
+  // First long run of digits in the organizer's instructions, usually the wallet or account number.
+  const payNumber = tournament?.paymentInstructions?.match(/\d{10,}/)?.[0];
+  const noPlayers = !options.soloEntry && options.teams.length > 0 && options.teams.every((t) => t.members.length === 0);
 
   return (
     <div className="bg-bk-surface border border-bk-border p-4 mb-6">
@@ -200,9 +204,43 @@ export default function ClubEntryPanel({
           change your entry.
         </p>
       )}
-      {error && <p className="text-bk-live text-[12px] font-sans mb-2" role="alert">{error}</p>}
 
-      {options.editable && (options.soloEntry ? !options.soloEntry.alreadyRegistered : options.teams.some((t) => !t.entry)) && (
+      {options.teams.length > 0 && <p className={stepClass}>Your lineup</p>}
+      {options.teams.map((t) => (
+        <div key={t.id} className="border-t border-bk-border pt-3 mt-3 first:border-0 first:pt-0 first:mt-0">
+          <p className="font-sans text-bk-heading text-sm mb-2">{t.name}</p>
+          {t.entry?.waitlisted && (
+            <p className="font-sans text-[12px] text-bk-gold-light mb-2">On the waiting list. See the tournament page for your place in line.</p>
+          )}
+          {t.members.length === 0 ? (
+            <p className="font-sans text-[13px] text-bk-gold-light mb-2" role="status">
+              {t.name} has no players yet. Don&apos;t pay until players have accepted their invites.{" "}
+              <a href="/club/dashboard" className="underline">Club owner: invite players</a>
+            </p>
+          ) : options.editable && (selection[t.id] ?? []).length === 0 ? (
+            <p className="font-sans text-[12px] text-bk-muted mb-2">Select at least one player.</p>
+          ) : null}
+          <div className="flex flex-col gap-1.5 mb-3">
+            {t.members.map((m) => (
+              <label key={m.id} className="flex items-center gap-3 min-h-[44px] px-3 border border-bk-border bg-bk-bg font-sans text-[14px] text-bk-heading cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={(selection[t.id] ?? []).includes(m.id)}
+                  onChange={() => toggle(t.id, m.id)}
+                  disabled={!options.editable}
+                />
+                {m.name}
+                {m.role === "substitute" && (
+                  <span className="text-[10px] uppercase tracking-[0.5px] text-bk-gold-light">
+                    Sub
+                  </span>
+                )}
+              </label>
+            ))}
+          </div>
+        </div>
+      ))}
+      {options.editable && !noPlayers && (options.soloEntry ? !options.soloEntry.alreadyRegistered : options.teams.some((t) => !t.entry)) && (
         <div className="mb-4">
           {conditions.length > 0 && (
             <div className="mt-2 border border-bk-border px-3 py-2.5">
@@ -243,13 +281,20 @@ export default function ClubEntryPanel({
           )}
           {payNow && (
             <>
+              <p className={stepClass}>Send the entry fee</p>
               {tournament?.paymentInstructions && (
                 <div className="bg-bk-bg border border-bk-gold-light/40 px-3 py-2.5 mt-4">
                   <p className="font-sans text-[11px] tracking-[0.8px] uppercase text-bk-gold-light mb-1">How to pay</p>
                   <p className="font-sans text-[13px] text-bk-heading whitespace-pre-wrap">{tournament.paymentInstructions}</p>
+                  {payNumber && (
+                    <button type="button" className="mt-2 min-h-[44px] px-3 border border-bk-gold-light/40 font-sans text-[13px] text-bk-gold-light"
+                      onClick={() => navigator.clipboard?.writeText(payNumber).then(() => toast("Number copied", "success"), () => toast("Couldn't copy the number", "error"))}>
+                      Copy {payNumber}
+                    </button>
+                  )}
                 </div>
               )}
-              <label className={labelClass}>Proof of payment</label>
+              <p className={stepClass}>Add your payment proof</p>
               <FileUpload bucket="payment-proofs" isPrivate ownerFolder pathPrefix="payment-proofs" label="Upload payment screenshot" onUploaded={setProofUrl} />
               <label className={labelClass}>Transaction ID</label>
               <input className={inputClass} value={reference} maxLength={120} autoComplete="off" placeholder="From your payment receipt" onChange={(e) => setReference(e.target.value)} />
@@ -267,6 +312,7 @@ export default function ClubEntryPanel({
         </div>
       )}
 
+      {error && <p className="text-bk-live text-[12px] font-sans mb-2" role="alert">{error}</p>}
       {options.soloEntry && (
         <button
           type="button"
@@ -279,36 +325,14 @@ export default function ClubEntryPanel({
       )}
 
       {options.teams.map((t) => (
-        <div key={t.id} className="border-t border-bk-border pt-3 mt-3 first:border-0 first:pt-0 first:mt-0">
-          <p className="font-sans text-bk-heading text-sm mb-2">{t.name}</p>
-          {t.entry?.waitlisted && (
-            <p className="font-sans text-[12px] text-bk-gold-light mb-2">On the waiting list. See the tournament page for your place in line.</p>
-          )}
-          <div className="flex flex-col gap-1.5 mb-3">
-            {t.members.map((m) => (
-              <label key={m.id} className="flex items-center gap-2 font-sans text-[13px] text-bk-body">
-                <input
-                  type="checkbox"
-                  checked={(selection[t.id] ?? []).includes(m.id)}
-                  onChange={() => toggle(t.id, m.id)}
-                  disabled={!options.editable}
-                />
-                {m.name}
-                {m.role === "substitute" && (
-                  <span className="text-[10px] uppercase tracking-[0.5px] text-bk-gold-light">
-                    Sub
-                  </span>
-                )}
-              </label>
-            ))}
-          </div>
+        <div key={t.id} className="mt-3">
           <button
             type="button"
             disabled={busy || !options.editable || (selection[t.id] ?? []).length === 0}
             onClick={() => submitTeam(t)}
             className={primaryBtn}
           >
-            {t.entry ? "Update lineup" : queueing ? "Join the waiting list with this team" : "Enter this team"}
+            {t.entry ? "Update lineup" : queueing ? "Join the waiting list with this team" : `Enter ${t.name}`}
           </button>
         </div>
       ))}
