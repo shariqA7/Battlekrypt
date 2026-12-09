@@ -52,13 +52,47 @@ export async function answerRefundReceipt(userId: string, registrationId: string
   return { data: { received: false as const, disputeOpened } };
 }
 
+/** The same question for a rejected stage slot: the buyer says whether the refund arrived. */
+export async function answerSlotRefundReceipt(userId: string, purchaseId: string, received: unknown, now = new Date()) {
+  if (typeof received !== "boolean") return fail("validation_error", "Say whether the refund arrived.");
+  const p = await prisma.stageSlotPurchase.findUnique({
+    where: { id: purchaseId },
+    select: {
+      id: true, refundStatus: true, refundReceivedAt: true, refundNotReceivedAt: true, payerUserId: true, tournamentId: true,
+      stage: { select: { name: true } },
+      tournament: { select: { name: true, organizer: { select: { userId: true } } } },
+    },
+  });
+  if (!p) return fail("not_found");
+  if (p.payerUserId !== userId) return fail("forbidden");
+  if (p.refundStatus !== "refunded") return fail("not_refunded", "There is no refund marked as sent for this slot.");
+  if (p.refundReceivedAt || p.refundNotReceivedAt) return fail("already_answered", "You already answered this.");
+
+  const done = await prisma.stageSlotPurchase.updateMany({
+    where: { id: p.id, refundReceivedAt: null, refundNotReceivedAt: null },
+    data: received ? { refundReceivedAt: now } : { refundNotReceivedAt: now },
+  });
+  if (done.count === 0) return fail("already_answered", "You already answered this.");
+  const href = `/organizer/dashboard/tournaments/${p.tournamentId}`;
+  await notify(p.tournament.organizer.userId, received
+    ? { type: "refund", title: "A player confirmed their refund", body: `${p.tournament.name}: the ${p.stage.name} slot refund arrived.`, href }
+    : { type: "refund", title: "A player says their refund didn't arrive", body: `${p.tournament.name}: please check that the ${p.stage.name} slot refund reached them, and send it again if not.`, href }
+  ).catch(() => undefined);
+  return { data: { received, disputeOpened: false } };
+}
+
 /** Daily job: a refund marked sent a week ago that nobody answered counts as received. */
 export async function acknowledgeOldRefunds(now = new Date()) {
   const r = await prisma.registration.updateMany({
     where: { refundStatus: "refunded", refundReceivedAt: null, refundNotReceivedAt: null, refundDecidedAt: { lte: new Date(now.getTime() - REFUND_ACK_DAYS * DAY) } },
     data: { refundReceivedAt: now },
   });
-  return { acknowledged: r.count };
+  // Rejected stage slots follow the same rule.
+  const slots = await prisma.stageSlotPurchase.updateMany({
+    where: { refundStatus: "refunded", refundReceivedAt: null, refundNotReceivedAt: null, refundDecidedAt: { lte: new Date(now.getTime() - REFUND_ACK_DAYS * DAY) } },
+    data: { refundReceivedAt: now },
+  });
+  return { acknowledged: r.count + slots.count };
 }
 
 /** A player's refunds: what is coming, and what they still need to confirm. */
@@ -71,12 +105,29 @@ export async function listMyRefunds(userId: string) {
       tournament: { select: { name: true, slug: true, entryFeeAmount: true, entryFeeCurrency: true } },
     },
   });
-  return rows.map((r) => ({
+  const slotRows = await prisma.stageSlotPurchase.findMany({
+    where: { payerUserId: userId, status: "rejected", refundStatus: { in: ["owed", "refunded"] } },
+    orderBy: { refundDecidedAt: "desc" }, take: 50,
+    select: {
+      id: true, refundStatus: true, refundReceivedAt: true, refundNotReceivedAt: true, refundDecidedAt: true, priceAmount: true, priceCurrency: true,
+      stage: { select: { name: true } },
+      tournament: { select: { name: true, slug: true } },
+    },
+  });
+  const slotList = slotRows.map((x) => ({
+    id: x.id, kind: "slot" as const, session: `${x.tournament.name} · ${x.stage.name} slot`, slug: x.tournament.slug, sent: x.refundStatus === "refunded",
+    amount: Number(x.priceAmount.toString()) as number | null, currency: x.priceCurrency as string | null,
+    answer: x.refundReceivedAt ? ("received" as const) : x.refundNotReceivedAt ? ("not_received" as const) : null,
+    decidedAt: x.refundDecidedAt,
+  }));
+  const entryList = rows.map((r) => ({
+    kind: "entry" as const,
     id: r.id, session: r.tournament.name, slug: r.tournament.slug, sent: r.refundStatus === "refunded",
     amount: entryAmount(r, r.tournament), currency: r.tournament.entryFeeCurrency,
     answer: r.refundReceivedAt ? ("received" as const) : r.refundNotReceivedAt ? ("not_received" as const) : null,
     decidedAt: r.refundDecidedAt,
   }));
+  return [...slotList, ...entryList];
 }
 
 export const refundLabel = (amount: number | null, currency: string | null) => (amount !== null && currency ? formatMoney(amount, currency) : "your entry fee");

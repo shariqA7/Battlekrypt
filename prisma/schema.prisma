@@ -3682,7 +3682,8 @@ model StageSlotPurchase {
   registrationId String?
   registration   Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
 
-  // direct entries of duo/squad games
+  // team games (duo/squad) are bought for a club team; a direct entry also lists who plays
+  clubTeamId           String?
   teamName             String?
   memberPlayerIds      String[] @default([])
   customFieldResponses Json?
@@ -3695,6 +3696,10 @@ model StageSlotPurchase {
   decidedAt    DateTime?
   rejectReason String?
   refundStatus RefundStatus @default(not_applicable)
+  // When the organizer last acted on the refund, and what the buyer said about it arriving.
+  refundDecidedAt     DateTime?
+  refundReceivedAt    DateTime?
+  refundNotReceivedAt DateTime?
   createdAt    DateTime     @default(now())
 
   @@index([stageId, status])

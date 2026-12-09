@@ -141,6 +141,10 @@ export interface RefundRow {
   payerName: string | null;
   withdrawnAt: Date;
   withdrawReason: string | null;
+  /** "slot" = a stage slot the organizer rejected (refunded through /api/stage-slot-purchases/:id/refund). */
+  source?: "slot";
+  /** What the buyer said about a refund marked as sent (slot rows). */
+  answer?: "received" | "not_received" | null;
 }
 
 export async function listRefunds(tournamentId: string, organizerId: string): Promise<{ error: "not_found" | "forbidden" } | { rows: RefundRow[]; policy: { policy: RefundPolicyKey; cutoffHours: number } }> {
@@ -162,9 +166,30 @@ export async function listRefunds(tournamentId: string, organizerId: string): Pr
   const payerIds = payers.map((p) => p.payerUserId).filter((x): x is string => !!x);
   const users = await prisma.user.findMany({ where: { id: { in: payerIds } }, select: { id: true, displayName: true } });
   const payerName = new Map(payers.map((p) => [p.id, users.find((u) => u.id === p.payerUserId)?.displayName ?? null]));
+  // Stage slots the organizer rejected: the buyer paid, so the money is owed back (same list, same buttons).
+  const slots = await prisma.stageSlotPurchase.findMany({
+    where: { tournamentId, status: "rejected", refundStatus: { not: "not_applicable" } },
+    orderBy: { decidedAt: "desc" },
+    select: {
+      id: true, refundStatus: true, refundReceivedAt: true, refundNotReceivedAt: true, priceAmount: true, priceCurrency: true, paymentReference: true, decidedAt: true, createdAt: true, rejectReason: true, teamName: true, payerUserId: true,
+      stage: { select: { name: true } },
+      player: { select: { user: { select: { displayName: true } } } },
+    },
+  });
+  const slotPayers = await prisma.user.findMany({ where: { id: { in: slots.map((x) => x.payerUserId).filter((x): x is string => !!x) } }, select: { id: true, displayName: true } });
+  const slotRows: RefundRow[] = slots.map((x) => ({
+    id: x.id, source: "slot" as const,
+    name: `${x.teamName ?? x.player.user.displayName} · ${x.stage.name} slot`,
+    refundStatus: x.refundStatus as RefundStatusKey, statusLabel: REFUND_STATUS_LABEL[x.refundStatus as RefundStatusKey],
+    hadSeat: true, room: null,
+    amount: money(Number(x.priceAmount.toString()), x.priceCurrency),
+    paymentReference: x.paymentReference, payerName: slotPayers.find((u) => u.id === x.payerUserId)?.displayName ?? null,
+    withdrawnAt: (x.decidedAt ?? x.createdAt) as Date, withdrawReason: x.rejectReason,
+    answer: x.refundReceivedAt ? ("received" as const) : x.refundNotReceivedAt ? ("not_received" as const) : null,
+  }));
   return {
     policy: { policy: t.refundPolicy as RefundPolicyKey, cutoffHours: t.refundCutoffHours },
-    rows: regs.map((r) => ({
+    rows: [...slotRows, ...regs.map((r) => ({
       id: r.id, name: r.teamEntry?.name ?? r.player?.user.displayName ?? "A team", refundStatus: r.refundStatus as RefundStatusKey,
       statusLabel: REFUND_STATUS_LABEL[r.refundStatus as RefundStatusKey],
       hadSeat: !(r.waitlistedAt && !r.promotedAt && !r.room),
@@ -172,7 +197,7 @@ export async function listRefunds(tournamentId: string, organizerId: string): Pr
       amount: money(entryAmount(r, t), t.entryFeeCurrency),
       paymentReference: r.paymentReference, payerName: payerName.get(r.id) ?? null,
       withdrawnAt: r.withdrawnAt as Date, withdrawReason: r.withdrawReason,
-    })),
+    }))],
   };
 }
 

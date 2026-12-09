@@ -23,6 +23,9 @@ export interface RefundRowView {
   payerName: string | null;
   withdrawnAt: string;
   withdrawReason: string | null;
+  // "slot" = a rejected stage slot; it is refunded through its own endpoint.
+  source?: "slot";
+  answer?: "received" | "not_received" | null;
 }
 
 const btn = "font-sans font-bold text-[12px] tracking-[0.8px] uppercase px-3 min-h-[44px] sm:min-h-[36px] border disabled:opacity-45";
@@ -34,7 +37,7 @@ const TONE: Record<RefundStatusKey, string> = {
   requested: "text-bk-gold-light", owed: "text-bk-live", waiting_resale: "text-bk-muted", refunded: "text-bk-teal", declined: "text-bk-muted", not_applicable: "text-bk-muted",
 };
 
-export default function RefundsPanel({ rows, policy, cutoffHours }: { rows: RefundRowView[]; policy: RefundPolicyKey; cutoffHours: number }) {
+export default function RefundsPanel({ rows, policy, cutoffHours, showPolicy = true }: { rows: RefundRowView[]; policy: RefundPolicyKey; cutoffHours: number; showPolicy?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +47,7 @@ export default function RefundsPanel({ rows, policy, cutoffHours }: { rows: Refu
     setBusy(`${row.id}:${action}`);
     setError(null);
     try {
-      const res = await fetch(`/api/registrations/${row.id}/refund`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+      const res = await fetch(row.source === "slot" ? `/api/stage-slot-purchases/${row.id}/refund` : `/api/registrations/${row.id}/refund`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) return setError(json?.error?.message ?? "Couldn't update that refund.");
       toast(action === "refunded" ? "Marked as refunded. The player was told." : action === "owe" ? "Refund approved. The player was told." : "Refund declined. The player was told.", "success", 4500);
@@ -63,7 +66,7 @@ export default function RefundsPanel({ rows, policy, cutoffHours }: { rows: Refu
   return (
     <Panel as="section" className="mt-10 p-4">
       <p className="font-sans font-medium text-bk-heading text-sm">Refunds</p>
-      <p className="font-sans text-[12px] text-bk-muted mt-1">Your policy: {describeRefundPolicy(policy, cutoffHours)}</p>
+      {showPolicy && <p className="font-sans text-[12px] text-bk-muted mt-1">Your policy: {describeRefundPolicy(policy, cutoffHours)}</p>}
       <p className="font-sans text-[12px] text-bk-body mt-1">
         {askedCount > 0 && <><span className="text-bk-gold-light">{askedCount} waiting for your decision</span>{owedCount > 0 ? " · " : ""}</>}
         {owedCount > 0 && <span className="text-bk-live">{owedCount} to send</span>}
@@ -81,14 +84,15 @@ export default function RefundsPanel({ rows, policy, cutoffHours }: { rows: Refu
               </div>
               <p className="font-sans text-[12px] text-bk-muted mt-1">
                 {r.amount && <><span className="font-mono text-bk-body">{r.amount}</span> · </>}
-                {r.hadSeat ? (r.room ? `${r.room} · ` : "") : "Never got a seat · "}
-                withdrew <LocalDate iso={r.withdrawnAt} format="long" />
+                {r.source === "slot" ? "Stage slot rejected " : <>{r.hadSeat ? (r.room ? `${r.room} · ` : "") : "Never got a seat · "}withdrew </>}<LocalDate iso={r.withdrawnAt} format="long" />
               </p>
               {(r.payerName || r.paymentReference) && (
                 <p className="font-sans text-[12px] text-bk-body mt-0.5 break-words">
                   {r.payerName && <>Paid by {r.payerName}</>}{r.payerName && r.paymentReference ? " · " : ""}{r.paymentReference && <>Transaction {r.paymentReference}</>}
                 </p>
               )}
+              {r.answer === "received" && <p className="font-sans text-[12px] text-bk-teal mt-0.5">The buyer confirmed the refund arrived.</p>}
+              {r.answer === "not_received" && <p className="font-sans text-[12px] text-bk-live mt-0.5">The buyer says the refund hasn&apos;t arrived. Please check it and send it again.</p>}
               {r.withdrawReason && <p className="font-sans text-[12px] text-bk-muted mt-0.5 break-words">&ldquo;{r.withdrawReason}&rdquo;</p>}
               <div className="flex flex-wrap gap-2 mt-3">
                 {can("owe") && <button type="button" className={primary} disabled={!!busy} onClick={() => act(r, "owe")}>{busy === `${r.id}:owe` ? "Saving..." : r.refundStatus === "declined" ? "Refund after all" : "Approve refund"}</button>}

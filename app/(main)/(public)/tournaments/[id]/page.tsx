@@ -25,6 +25,10 @@ import StageRail from "@/components/tournaments/StageRail";
 import PrizeDistribution from "@/components/tournaments/PrizeDistribution";
 import PrizeAwardsList from "@/components/tournaments/PrizeAwardsList";
 import MyEntryPanel from "@/components/tournaments/MyEntryPanel";
+import StageSlotBuy from "@/components/tournaments/StageSlotBuy";
+import { tierCanSellSlots } from "@/lib/stage-slots";
+import { requiresClubTeam } from "@/lib/team-entry";
+import { createClient } from "@/lib/supabase/server";
 import RoomsOverview from "@/components/tournaments/RoomsOverview";
 import PublishedGroups from "@/components/tournaments/PublishedGroups";
 import PostponedBanner from "@/components/tournaments/PostponedBanner";
@@ -73,6 +77,11 @@ export default async function TournamentDetailPage({
   // The page is opened by slug or id; the results lookup needs the real id. Nothing shows for a drawn event until its groups are announced.
   const matchResults = await getResultsView(full.id, { forPublic: true });
   const series = await getSeriesBrief(full.seriesId);
+  // Stages that sell slots (names only: who bought one is never shown here).
+  const sellingStages = full.stages
+    .filter((s) => (s.slotCount ?? 0) > 0 && (s.directPriceAmount != null || s.comebackPriceAmount != null) && tierCanSellSlots(full.competitiveTier))
+    .map((s) => ({ id: s.id, name: s.name }));
+  const viewer = sellingStages.length > 0 ? (await (await createClient()).auth.getUser()).data.user : null;
   const eventsHosted = await prisma.tournament.count({
     where: { organizerId: tournament.organizerId, status: "completed" },
   });
@@ -239,6 +248,22 @@ export default async function TournamentDetailPage({
                 <StageRail nodes={rail} />
               </div>
             </section>
+
+            {sellingStages.length > 0 && (
+              <section aria-labelledby="slots-h">
+                <SectionHeading>
+                  <span id="slots-h">Buy a stage slot</span>
+                </SectionHeading>
+                <StageSlotBuy
+                  tournamentId={tournament.id}
+                  stages={sellingStages}
+                  teamGame={requiresClubTeam(full.mode)}
+                  maxMembers={full.mode === "duo" ? 2 : full.maxTeamSize ?? 99}
+                  paymentInstructions={full.paymentInstructions}
+                  signedIn={!!viewer}
+                />
+              </section>
+            )}
 
             {tournament.venueType === "lan" ? (
               <section>
