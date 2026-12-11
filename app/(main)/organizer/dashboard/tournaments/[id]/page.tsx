@@ -15,6 +15,9 @@ import { findProofMatches } from "@/lib/services/proof-fingerprints";
 import StageManager from "./StageManager";
 import MatchRoomsManager from "./MatchRoomsManager";
 import HybridStageManager from "./HybridStageManager";
+import StageSlotsPanel from "./StageSlotsPanel";
+import { tierCanSellSlots } from "@/lib/stage-slots";
+import { requiresClubTeam } from "@/lib/team-entry";
 import { listStageEntries } from "@/lib/services/stages";
 import RulesManager from "./RulesManager";
 import PublishButton from "./PublishButton";
@@ -119,7 +122,8 @@ export default async function ManageTournamentPage({
   const resultsScoring = showResults ? await effectiveScoring(id) : null;
   const resultsAdmin = showResults ? await getResultsAdminView(id, organizerProfile.id) : null;
   const fraggersAdmin = showResults ? await getFraggers(id) : null;
-  const refundList = tournament.entryType === "paid" ? await listRefunds(id, organizerProfile.id) : null;
+  const sellsSlots = tournament.stages.some((s) => (s.slotCount ?? 0) > 0);
+  const refundList = tournament.entryType === "paid" || sellsSlots ? await listRefunds(id, organizerProfile.id) : null;
   const refundRows = refundList && "rows" in refundList ? refundList.rows.map((r) => ({ ...r, withdrawnAt: r.withdrawnAt.toISOString() })) : [];
   // Once anyone holds or queues for a seat, the refund policy they agreed to is fixed.
   const refundLocked = registrations.some((r) => ["pending", "approved", "waitlisted"].includes(r.status));
@@ -251,7 +255,7 @@ export default async function ManageTournamentPage({
             )}
             . Every winner confirming counts toward lifting your new-organizer limits.
           </p>
-)}
+        )}
 
         {isLan && counts && (
           <Panel className="mb-8 p-4">
@@ -286,6 +290,26 @@ export default async function ManageTournamentPage({
           </p>
         ) : (
           <StageManager tournamentId={id} initialStages={tournament.stages} />
+        )}
+
+        {tournament.stages.length >= 2 && !isLan && (
+          <StageSlotsPanel
+            tournamentId={id}
+            teamGame={requiresClubTeam(tournament.mode)}
+            canSell={tierCanSellSlots(tournament.competitiveTier)}
+            stages={tournament.stages.map((s) => ({
+              id: s.id,
+              name: s.name,
+              order: s.order,
+              status: s.status,
+              startAt: s.startAt ? s.startAt.toISOString() : null,
+              slotCount: s.slotCount,
+              slotCurrency: s.slotCurrency,
+              directPriceAmount: s.directPriceAmount == null ? null : Number(s.directPriceAmount.toString()),
+              comebackPriceAmount: s.comebackPriceAmount == null ? null : Number(s.comebackPriceAmount.toString()),
+              slotSalesCloseAt: s.slotSalesCloseAt ? s.slotSalesCloseAt.toISOString() : null,
+            }))}
+          />
         )}
 
         {isInstitutionScoped && (
@@ -370,6 +394,7 @@ export default async function ManageTournamentPage({
           rows={refundRows}
           policy={tournament.refundPolicy as RefundPolicyKey}
           cutoffHours={tournament.refundCutoffHours}
+          showPolicy={tournament.entryType === "paid"}
         />
 
         <div className="flex flex-wrap items-baseline justify-between gap-2 mt-10 mb-3">

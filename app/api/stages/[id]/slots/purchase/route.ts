@@ -1,5 +1,5 @@
 // POST /api/stages/:id/slots/purchase — a player buys a slot in this stage.
-// Body: { paymentProofUrl, paymentReference, customFieldResponses? }
+// Body: { paymentProofUrl, paymentReference, customFieldResponses?, clubTeamId? (team games), memberPlayerIds? (direct team entry) }
 // The server decides whether it is a direct entry or a comeback from the buyer's own situation.
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -26,6 +26,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     paymentProofUrl: typeof body.paymentProofUrl === "string" ? body.paymentProofUrl : undefined,
     paymentReference: typeof body.paymentReference === "string" ? body.paymentReference : undefined,
     customFieldResponses: body.customFieldResponses,
+    clubTeamId: typeof body.clubTeamId === "string" ? body.clubTeamId : undefined,
+    memberPlayerIds: Array.isArray(body.memberPlayerIds) ? body.memberPlayerIds.filter((x: unknown) => typeof x === "string") : undefined,
   });
   if ("error" in result) return slotFail(result);
   return NextResponse.json(result.data, { status: 201 });

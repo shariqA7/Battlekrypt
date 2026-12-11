@@ -1,4 +1,4 @@
-// GET /api/stages/:id/slots — what this stage sells (public: counts and the viewer's own price only; never who bought)
+// GET /api/stages/:id/slots[?clubTeamId=] — what this stage sells (team games: pass the club team) (public: counts and the viewer's own price only; never who bought)
 // PUT /api/stages/:id/slots — organizer sets the sale.
 //      Body: { slotCount, slotCurrency, directPriceAmount, comebackPriceAmount, slotSalesCloseAt }
 //      A blank (null) price turns that kind of sale off; send all-null to stop selling.
@@ -9,12 +9,13 @@ import { requireOrganizer } from "@/lib/auth-helpers";
 import { getStageSlotOffer, setStageSlots } from "@/lib/services/stage-slots";
 import { dateField, moneyField, slotFail } from "@/lib/stage-slot-http";
 
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const player = user ? await prisma.playerProfile.findUnique({ where: { userId: user.id }, select: { id: true } }) : null;
-  const offer = await getStageSlotOffer(id, player?.id);
+  const clubTeamId = new URL(req.url).searchParams.get("clubTeamId");
+  const offer = await getStageSlotOffer(id, player?.id, clubTeamId);
   if (!offer) return NextResponse.json({ error: { code: "not_found", message: "Stage not found." } }, { status: 404 });
   return NextResponse.json(offer);
 }

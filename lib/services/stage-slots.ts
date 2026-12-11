@@ -14,6 +14,8 @@ import { findProofMatches, queueProofCheck } from "@/lib/services/proof-fingerpr
 import { normalizeProofInput } from "@/lib/proof-storage";
 import { parseReference } from "@/lib/proof-match";
 import { conditionsOf } from "@/lib/entry-conditions";
+import { nextRefundStatus, type RefundAction, type RefundStatusKey } from "@/lib/refunds";
+import { formatMoney } from "@/lib/money";
 import { requiresClubTeam } from "@/lib/team-entry";
 import {
   ELIGIBILITY_MESSAGE,
@@ -89,9 +91,6 @@ export async function setStageSlots(stageId: string, organizerId: string, input:
   if (selling && !tierCanSellSlots(stage.tournament.competitiveTier)) {
     return { error: "tier_no_slots", message: TIER_NO_SLOTS_MESSAGE };
   }
-  if (selling && requiresClubTeam(stage.tournament.mode) && next.directPriceAmount != null) {
-    return { error: "team_game_direct", message: "Direct entry isn't available for duo and squad games yet. Turn off the direct price (comebacks still work)." };
-  }
   if (selling && stage.tournament.audienceScope !== "open" && next.directPriceAmount != null) {
     return { error: "institution_direct", message: "Direct entry isn't available for institute-only tournaments. Turn off the direct price (comebacks still work)." };
   }
@@ -136,12 +135,14 @@ export async function tournamentSellsSlots(tournamentId: string): Promise<boolea
 
 // ---------------- player: what can I buy? ----------------
 
-async function buyerState(tournamentId: string, playerId: string) {
+// Team games: the buyer is a CLUB TEAM, so its registration is the one whose team entry is that club team.
+// Solo games: the buyer's own registration.
+async function buyerState(tournamentId: string, playerId: string, clubTeamId?: string | null) {
   const reg = await prisma.registration.findFirst({
     where: {
       tournamentId,
       status: { in: ["pending", "approved", "waitlisted"] },
-      OR: [{ playerId }, { teamEntry: { members: { some: { playerId } } } }],
+      ...(clubTeamId ? { teamEntry: { clubTeamId } } : { OR: [{ playerId }, { teamEntry: { members: { some: { playerId } } } }] }),
     },
     select: { id: true, status: true, stageEntries: { select: { stageId: true } } },
   });
@@ -156,7 +157,7 @@ async function buyerState(tournamentId: string, playerId: string) {
  * What the public (and the signed-in viewer) sees about a stage's slots. Counts only: never who bought.
  * With a playerId it also says which kind the viewer would be buying and at what price.
  */
-export async function getStageSlotOffer(stageId: string, playerId?: string | null) {
+export async function getStageSlotOffer(stageId: string, playerId?: string | null, clubTeamId?: string | null) {
   const stage = await prisma.stage.findUnique({ where: { id: stageId }, include: { tournament: true } });
   if (!stage) return null;
   const config = configOf(stage);
@@ -179,12 +180,14 @@ export async function getStageSlotOffer(stageId: string, playerId?: string | nul
 
   const [stages, { state }, existing] = await Promise.all([
     prisma.stage.findMany({ where: { tournamentId: stage.tournamentId }, select: { id: true, order: true, status: true } }),
-    buyerState(stage.tournamentId, playerId),
+    buyerState(stage.tournamentId, playerId, clubTeamId),
     prisma.stageSlotPurchase.findFirst({
-      where: { stageId, playerId, status: { in: [...HOLDING] } },
+      where: { stageId, status: { in: [...HOLDING] }, ...(clubTeamId ? { clubTeamId } : { playerId }) },
       select: { id: true, status: true, kind: true },
     }),
   ]);
+  // A team game is bought for a club team: until the viewer picks one there is nothing to price.
+  if (requiresClubTeam(stage.tournament.mode) && !clubTeamId) return { ...base, needsTeam: true as const };
   if (existing) return { ...base, mine: { purchaseId: existing.id, status: existing.status, kind: existing.kind } };
   const elig = slotEligibility({ id: stage.id, order: stage.order, status: stage.status }, stages, state);
   if (!elig.ok) return { ...base, canBuy: false as const, reason: elig.reason, message: ELIGIBILITY_MESSAGE[elig.reason] };
@@ -201,6 +204,30 @@ export interface PurchaseInput {
   paymentProofUrl?: string;
   paymentReference?: string;
   customFieldResponses?: unknown;
+  /** Duo and squad games: the club team the slot is for. */
+  clubTeamId?: string;
+  /** Direct entry of a team: who plays (all on the club team's roster). Comebacks keep the team as it was. */
+  memberPlayerIds?: string[];
+}
+
+function memberCap(mode: string, maxTeamSize: number | null) {
+  if (mode === "solo") return 1;
+  if (mode === "duo") return 2;
+  return maxTeamSize ?? Infinity;
+}
+
+/** Anyone in the club may act for one of its teams: the owner, or a player on the club's roster. */
+async function clubTeamActor(userId: string, teamId: string) {
+  const team = await prisma.clubTeam.findUnique({
+    where: { id: teamId },
+    include: { club: { select: { id: true, userId: true, status: true } } },
+  });
+  if (!team || team.club.status !== "approved") return null;
+  if (team.club.userId !== userId) {
+    const member = await prisma.clubRoster.findFirst({ where: { clubId: team.club.id, player: { userId } }, select: { id: true } });
+    if (!member) return null;
+  }
+  return team;
 }
 
 export async function purchaseStageSlot(input: PurchaseInput): Promise<Result<{ id: string; kind: StageSlotKind; status: string }>> {
@@ -215,9 +242,19 @@ export async function purchaseStageSlot(input: PurchaseInput): Promise<Result<{ 
   if (!tierCanSellSlots(t.competitiveTier)) return { error: "tier_no_slots", message: TIER_NO_SLOTS_MESSAGE };
   if (!salesOpen(config, stage, new Date())) return { error: "sales_closed", message: SLOT_ERROR_MESSAGE.sales_closed };
 
+  // Duo and squad games are entered through a club team (see lib/team-entry.ts), so a slot is bought for one.
+  const teamGame = requiresClubTeam(t.mode);
+  let team: Awaited<ReturnType<typeof clubTeamActor>> = null;
+  if (teamGame) {
+    if (!input.clubTeamId) return { error: "club_required", message: "Choose the club team this slot is for." };
+    team = await clubTeamActor(input.payerUserId, input.clubTeamId);
+    if (!team) return { error: "not_authorized", message: "Only the club owner or a player on the club's roster can buy for this team." };
+    if (team.gameId !== t.gameId) return { error: "game_mismatch", message: "That team doesn't play this tournament's game." };
+  }
+
   const [stages, { reg, state }] = await Promise.all([
     prisma.stage.findMany({ where: { tournamentId: t.id }, select: { id: true, order: true, status: true } }),
-    buyerState(t.id, input.playerId),
+    buyerState(t.id, input.playerId, team?.id),
   ]);
   const elig = slotEligibility({ id: stage.id, order: stage.order, status: stage.status }, stages, state);
   if (!elig.ok) return { error: elig.reason, message: ELIGIBILITY_MESSAGE[elig.reason] };
@@ -225,13 +262,33 @@ export async function purchaseStageSlot(input: PurchaseInput): Promise<Result<{ 
   const price = priceFor(config, kind);
   if (price == null || !config.slotCurrency) return { error: "kind_off", message: SLOT_ERROR_MESSAGE.kind_off };
 
+  let memberIds: string[] = [];
   if (kind === "direct") {
-    if (requiresClubTeam(t.mode)) return { error: "club_required", message: "Direct entry isn't available for duo and squad games yet." };
     if (t.audienceScope !== "open") return { error: "institution_direct", message: "Direct entry isn't available for institute-only tournaments." };
+    let playerIds = [input.playerId];
+    if (team) {
+      memberIds = [...new Set(input.memberPlayerIds ?? [])];
+      if (memberIds.length === 0) return { error: "too_few_members", message: "Select at least one player." };
+      if (memberIds.length > memberCap(t.mode, t.maxTeamSize)) return { error: "too_many_members", message: "Too many players selected for this tournament." };
+      const roster = await prisma.clubRoster.findMany({ where: { teamId: team.id }, select: { playerId: true } });
+      const onTeam = new Set(roster.map((r) => r.playerId));
+      if (!memberIds.every((id) => onTeam.has(id))) return { error: "member_not_on_team", message: "Every selected player must be a current member of this team." };
+      // No one on the team may already be in this tournament with another entry.
+      const clash = await prisma.registration.findFirst({
+        where: {
+          tournamentId: t.id,
+          status: { in: ["pending", "approved", "waitlisted"] },
+          OR: [{ playerId: { in: memberIds } }, { teamEntry: { members: { some: { playerId: { in: memberIds } } } } }],
+        },
+        select: { id: true },
+      });
+      if (clash) return { error: "already_registered", message: "A player on this team is already registered for this tournament." };
+      playerIds = memberIds;
+    }
     // Money never replaces the entry rules: same age gate and tier rating gate as a normal entry.
-    const age = await checkAgeGate(t.id, [input.playerId], { selfPlayerId: input.playerId });
+    const age = await checkAgeGate(t.id, playerIds, { selfPlayerId: input.playerId });
     if ("error" in age) return { error: age.error, message: age.message };
-    const gate = await checkTierEntryGate(t.id, { playerId: input.playerId });
+    const gate = await checkTierEntryGate(t.id, team ? { clubTeamId: team.id } : { playerId: input.playerId });
     if ("error" in gate && gate.error === "tier_gate") return { error: "tier_gate", message: gate.message };
     const answers = (input.customFieldResponses ?? {}) as Record<string, unknown>;
     const unmet = conditionsOf(t.customFields).filter((c) => answers[c.key] !== "yes");
@@ -247,7 +304,10 @@ export async function purchaseStageSlot(input: PurchaseInput): Promise<Result<{ 
     await lockStage(tx, stage.id);
     const taken = await tx.stageSlotPurchase.count({ where: { stageId: stage.id, status: { in: [...HOLDING] } } });
     if (taken >= (config.slotCount ?? 0)) return { error: "sold_out" as const };
-    const dup = await tx.stageSlotPurchase.findFirst({ where: { stageId: stage.id, playerId: input.playerId, status: { in: [...HOLDING] } }, select: { id: true } });
+    const dup = await tx.stageSlotPurchase.findFirst({
+      where: { stageId: stage.id, status: { in: [...HOLDING] }, ...(team ? { clubTeamId: team.id } : { playerId: input.playerId }) },
+      select: { id: true },
+    });
     if (dup) return { error: "already_bought" as const };
     const row = await tx.stageSlotPurchase.create({
       data: {
@@ -257,6 +317,9 @@ export async function purchaseStageSlot(input: PurchaseInput): Promise<Result<{ 
         playerId: input.playerId,
         payerUserId: input.payerUserId,
         registrationId: kind === "comeback" ? reg?.id ?? null : null,
+        clubTeamId: team?.id ?? null,
+        teamName: team?.name ?? null,
+        memberPlayerIds: kind === "direct" ? memberIds : [],
         customFieldResponses: input.customFieldResponses as Prisma.InputJsonValue | undefined,
         priceAmount: price,
         priceCurrency: config.slotCurrency!,
@@ -332,7 +395,7 @@ export async function approveStageSlotPurchase(purchaseId: string, organizerId: 
   if (p.status !== "pending") return { error: "already_decided", message: "This purchase was already decided." };
   if (["completed", "cancelled"].includes(p.tournament.status)) return { error: "closed", message: "This tournament is over." };
 
-  const out = await prisma.$transaction<{ error: "already_registered" | "registration_gone" } | { registrationId: string }>(async (tx) => {
+  const out = await prisma.$transaction(async (tx): Promise<{ error: "already_registered" | "registration_gone" | "team_gone" } | { registrationId: string }> => {
     await lockStage(tx, p.stageId);
     let registrationId = p.registrationId;
 
@@ -342,11 +405,36 @@ export async function approveStageSlotPurchase(purchaseId: string, organizerId: 
         where: { tournamentId: p.tournamentId, playerId: p.playerId, status: { in: ["pending", "approved", "waitlisted"] } },
         select: { id: true },
       });
-      if (clash) return { error: "already_registered" as const };
+      const people = p.clubTeamId ? p.memberPlayerIds : [p.playerId];
+      const clashes = await tx.registration.findFirst({
+        where: {
+          tournamentId: p.tournamentId,
+          status: { in: ["pending", "approved", "waitlisted"] },
+          OR: [{ playerId: { in: people } }, { teamEntry: { members: { some: { playerId: { in: people } } } } }],
+        },
+        select: { id: true },
+      });
+      if (clash || clashes) return { error: "already_registered" as const };
+      // A club team enters as a team entry (tagged with the club, like any club entry); a solo player directly.
+      let teamEntryId: string | null = null;
+      if (p.clubTeamId) {
+        const clubTeam = await tx.clubTeam.findUnique({ where: { id: p.clubTeamId }, select: { id: true, clubId: true, name: true } });
+        if (!clubTeam) return { error: "team_gone" as const };
+        const entry = await tx.teamEntry.create({
+          data: {
+            tournamentId: p.tournamentId,
+            name: p.teamName ?? clubTeam.name,
+            clubId: clubTeam.clubId,
+            clubTeamId: clubTeam.id,
+            members: { create: p.memberPlayerIds.map((playerId) => ({ playerId })) },
+          },
+        });
+        teamEntryId = entry.id;
+      }
       const reg = await tx.registration.create({
         data: {
           tournamentId: p.tournamentId,
-          playerId: p.playerId,
+          ...(teamEntryId ? { teamEntryId } : { playerId: p.playerId }),
           status: "approved",
           approvedAt: new Date(),
           paymentStatus: "paid",
@@ -371,7 +459,12 @@ export async function approveStageSlotPurchase(purchaseId: string, organizerId: 
   if ("error" in out) {
     return {
       error: out.error,
-      message: out.error === "already_registered" ? "This player has since registered for the tournament. Reject the purchase and refund them." : "The team's registration is no longer active.",
+      message:
+        out.error === "already_registered"
+          ? "This player or team has since registered for the tournament. Reject the purchase and refund them."
+          : out.error === "team_gone"
+            ? "The club team no longer exists. Reject the purchase and refund them."
+            : "The team's registration is no longer active.",
     };
   }
   if (p.payerUserId) {
@@ -398,6 +491,7 @@ export async function rejectStageSlotPurchase(purchaseId: string, organizerId: s
       rejectReason: reason?.trim().slice(0, 500) || null,
       // The buyer sent money with their request, so a rejection means the organizer owes it back.
       refundStatus: p.paymentProofUrl ? "owed" : "not_applicable",
+      refundDecidedAt: p.paymentProofUrl ? new Date() : null,
     },
   });
   if (p.payerUserId) {
@@ -409,4 +503,28 @@ export async function rejectStageSlotPurchase(purchaseId: string, organizerId: s
     });
   }
   return { data: { id: p.id } };
+}
+
+// ---------------- refunds for rejected purchases ----------------
+// The organizer sends the money back themselves (BattleKrypt never holds it) and records it here,
+// with the same three actions as any other refund. The buyer is told at each step.
+
+export async function actOnSlotRefund(purchaseId: string, organizerId: string, action: RefundAction): Promise<Result<{ status: string }>> {
+  const o = await ownedPurchase(purchaseId, organizerId);
+  if ("error" in o) return { error: o.error };
+  const { p } = o;
+  if (p.status !== "rejected") return { error: "not_allowed", message: "Only a rejected purchase has a refund." };
+  const next = nextRefundStatus(action, p.refundStatus as RefundStatusKey);
+  if (!next) return { error: "not_allowed", message: "That can't be done to this refund right now." };
+  await prisma.stageSlotPurchase.update({ where: { id: p.id }, data: { refundStatus: next, refundDecidedAt: new Date() } });
+  const fee = formatMoney(Number(p.priceAmount.toString()), p.priceCurrency);
+  const text: Record<string, [string, string]> = {
+    owed: [`Refund approved for ${p.tournament.name}`, `The organizer will send back your ${fee} for the ${p.stage.name} slot.`],
+    declined: [`No refund for ${p.tournament.name}`, `The organizer decided not to refund your ${p.stage.name} slot.`],
+    refunded: [`Refund sent for ${p.tournament.name}`, `The organizer says your ${fee} refund for the ${p.stage.name} slot has been sent.`],
+  };
+  if (p.payerUserId && text[next]) {
+    await notify(p.payerUserId, { type: `refund_${next}`, title: text[next][0], body: text[next][1], href: next === "refunded" ? "/bookings#refunds" : `/tournaments/${p.tournamentId}` });
+  }
+  return { data: { status: next } };
 }

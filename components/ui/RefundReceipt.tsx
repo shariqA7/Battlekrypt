@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 // The payer says whether a refund the organizer marked as sent really arrived.
-export default function RefundReceipt({ registrationId }: { registrationId: string }) {
+export default function RefundReceipt({ registrationId, slotPurchaseId }: { registrationId?: string; slotPurchaseId?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -12,7 +12,7 @@ export default function RefundReceipt({ registrationId }: { registrationId: stri
   async function answer(received: boolean) {
     if (!received && !confirm("Tell the organizer and our team that the money has not arrived?")) return;
     setBusy(true); setMsg(null);
-    const res = await fetch("/api/refunds/receipt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ registrationId, received }) });
+    const res = await fetch("/api/refunds/receipt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(slotPurchaseId ? { slotPurchaseId, received } : { registrationId, received }) });
     const body = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setMsg(body.error?.message ?? "Something went wrong.");

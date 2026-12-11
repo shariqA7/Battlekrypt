@@ -127,11 +127,12 @@ export function notifyEntryDecision(registrationId: string, approved: boolean, b
         player: { select: { userId: true } },
         teamEntry: { select: { members: { select: { player: { select: { userId: true } } } } } },
         tournament: { select: { id: true, name: true } },
+        payerUserId: true,
       },
     });
     if (!r) return;
     // A solo player, or every member of a team entry.
-    const userIds = usersOfRegistration(r);
+    const userIds = [...new Set([...usersOfRegistration(r), ...(r.payerUserId ? [r.payerUserId] : [])])];
     if (userIds.length === 0) return;
     const who = byCoHost ? "your institute" : "the organizer";
     await notifyMany(userIds, {

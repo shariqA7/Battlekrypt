@@ -105,7 +105,8 @@ export default function JoinForm({
       }
       const asked = roomId ? seats?.rooms.find((r) => r.id === roomId) ?? null : null;
       const outcome = joinOutcomeMessage(body.entry, asked, { paid });
-      toast(outcome.text, outcome.kind);
+      if (paid && body.entry?.status === "pending" && !queueing) toast("Payment sent. Waiting for organizer approval.", "success");
+      else toast(outcome.text, outcome.kind);
       // A waiting team lands on the tournament page, which shows its place in line and other open slots.
       router.push(body.entry?.status === "waitlisted" ? `/tournaments/${slug}` : "/dashboard");
     } catch {

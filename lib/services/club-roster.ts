@@ -13,6 +13,7 @@
 //    (Limits come from lib/club-limits.ts.)
 //  - Coach is a plain name on the team (ClubTeam.coachName) — no account.
 
+import { notify } from "@/lib/services/notifications";
 import { prisma } from "@/lib/prisma";
 import type { ClubRosterRole } from "@prisma/client";
 import { getClubLimits } from "@/lib/club-limits";
@@ -182,6 +183,7 @@ export async function searchPlayers(query: string, clubId: string) {
       OR: [
         { firstName: { contains: q, mode: "insensitive" } },
         { lastName: { contains: q, mode: "insensitive" } },
+        { username: { contains: q, mode: "insensitive" } },
         {
           user: {
             AND: [
@@ -462,6 +464,12 @@ export async function sendInvite(
 
   const invite = await prisma.clubInvite.create({
     data: { clubId: club.id, playerId: player.id, gameId: game.id, teamId, role },
+  });
+  await notify(player.userId, {
+    type: "club_invite",
+    title: "You have a new club invite",
+    body: `Open your dashboard to accept or decline the ${game.name} invite.`,
+    href: "/dashboard",
   });
   return { data: invite };
 }

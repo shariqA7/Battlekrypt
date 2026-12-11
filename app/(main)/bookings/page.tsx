@@ -53,7 +53,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                     : r.answer === "not_received" ? "you reported that it hasn't arrived. Our team is looking into it"
                     : "marked as sent by the organizer"}
                 </p>
-                {r.sent && r.answer === null && <RefundReceipt registrationId={r.id} />}
+                {r.sent && r.answer === null && (r.kind === "slot" ? <RefundReceipt slotPurchaseId={r.id} /> : <RefundReceipt registrationId={r.id} />)}
               </Panel>
             ))}
           </div>
