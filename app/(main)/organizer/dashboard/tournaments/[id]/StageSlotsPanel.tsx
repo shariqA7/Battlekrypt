@@ -5,7 +5,7 @@
 //   Comeback      = a team that was eliminated buys back in.
 // Who bought a slot is shown here to the organizer only; nothing public shows how a team got into a stage.
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toLocalInput } from "@/components/tournaments/VenuePicker";
 import { buttonClass } from "@/components/ui/Button";
@@ -158,13 +158,22 @@ export default function StageSlotsPanel({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    const res = await fetch(`/api/tournaments/${tournamentId}/stage-slots`);
-    setPurchases(res.ok ? await res.json() : []);
-  }, [tournamentId]);
+  // Bumped after an approve/reject to fetch the list again.
+  const [reloads, setReloads] = useState(0);
   useEffect(() => {
-    void load();
-  }, [load]);
+    let live = true;
+    fetch(`/api/tournaments/${tournamentId}/stage-slots`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((rows) => {
+        if (live) setPurchases(rows);
+      })
+      .catch(() => {
+        if (live) setPurchases([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [tournamentId, reloads]);
 
   const later = [...stages].sort((a, b) => a.order - b.order).slice(1);
   const soldBy = (id: string) => (purchases ?? []).some((p) => p.stage.id === id && p.status !== "rejected");
@@ -178,7 +187,7 @@ export default function StageSlotsPanel({
     setBusyId(null);
     if (!r.ok) return setError(r.message);
     toast(action === "approve" ? "Slot approved. The team is in the stage." : "Rejected. The refund is now in your Refunds list.");
-    await load();
+    setReloads((n) => n + 1);
     router.refresh();
   }
 
