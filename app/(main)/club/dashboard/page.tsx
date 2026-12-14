@@ -15,6 +15,7 @@ import UpgradeForm from "./UpgradeForm";
 import InitialTile from "@/components/ui/InitialTile";
 import Stat from "@/components/ui/Stat";
 import { Badge } from "@/components/ui/Badge";
+import { ButtonLink } from "@/components/ui/Button";
 import { Panel, SectionHeading } from "@/components/ui/Panel";
 import RosterManager from "./RosterManager";
 
@@ -71,9 +72,12 @@ export default async function ClubDashboardPage({ searchParams }: { searchParams
           <SectionHeading className="!text-[22px] sm:!text-[26px] break-words">{club.clubName}</SectionHeading>
         </div>
         {approved && (
-          <Badge tone={limits.isPaid ? "tier" : "neutral"} className="sm:ml-auto">
-            {limits.isPaid ? "Paid plan" : "Free plan"}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            <Badge tone={limits.isPaid ? "tier" : "neutral"}>
+              {limits.isPaid ? "Paid plan" : "Free plan"}
+            </Badge>
+            <ButtonLink href="/club/dashboard/join" variant="outline" size="sm">Invite players</ButtonLink>
+          </div>
         )}
       </div>
 

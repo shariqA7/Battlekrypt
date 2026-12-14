@@ -3724,3 +3724,21 @@ model PlayerMatchKills {
   @@index([registrationId])
   @@index([playerId])
 }
+
+// A link the club owner shares; whoever opens it signs in (or creates an account) and joins the roster through
+// the same limits and roster rules as an invitation. See lib/club-join.ts.
+model ClubJoinLink {
+  id        String         @id @default(uuid())
+  clubId    String
+  code      String         @unique
+  gameId    String
+  teamId    String? // null = a solo player in the game
+  role      ClubRosterRole @default(player)
+  expiresAt DateTime
+  maxUses   Int
+  uses      Int            @default(0)
+  revokedAt DateTime?
+  createdAt DateTime       @default(now())
+
+  @@index([clubId])
+}
