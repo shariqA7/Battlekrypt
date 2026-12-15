@@ -98,9 +98,9 @@ interface ActingClub {
   userId: string; // the club owner's account
 }
 
-// Who may act for a given ClubTeam: anyone in its club: the owner, or any player on the club's
-// roster (not only the team's own members or its captain). Returns the club (for
-// registerForTournament's clubId) or a failure.
+// Who may act for a given ClubTeam: the club owner, or any player on THAT team (the captain, a teammate,
+// a substitute), so the team can still enter when its captain isn't available. Players from the club's
+// other teams can't. Returns the club (for registerForTournament's clubId) or a failure.
 export async function resolveTeamActor(
   userId: string,
   teamId: string
@@ -115,7 +115,7 @@ export async function resolveTeamActor(
   if (team.club.userId === userId) return { club: team.club };
 
   const member = await prisma.clubRoster.findFirst({
-    where: { clubId: team.club.id, player: { userId } },
+    where: { clubId: team.club.id, teamId: team.id, player: { userId } },
     select: { id: true },
   });
   if (member) return { club: team.club };

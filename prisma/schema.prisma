@@ -194,6 +194,7 @@ model PlayerProfile {
   userId             String              @unique
   user               User                @relation(fields: [userId], references: [id])
   stageSlotPurchases StageSlotPurchase[]
+  ratingChanges      PlayerRatingChange[]
 
   // Required at the form/API level, nullable here so existing users
   // (created before these fields existed) aren't broken by a migration.
@@ -788,6 +789,14 @@ model ClubProfile {
 
   clubName String
   logoUrl  String?
+
+  // Enhanced club profile (paid club plans). Stored whatever the plan, and only SHOWN while the plan
+  // includes enhancedProfile. See lib/club-profile.ts.
+  bannerUrl           String?
+  bio                 String?
+  socialLinks         Json?
+  accentColor         String? // "#rrggbb"
+  pinnedTournamentIds String[] @default([]) // up to 3 won tournaments shown first on the trophy shelf
 
   status       ClubStatus @default(approved)
   feeProofUrl  String? // screenshot of the PAID-plan fee payment (upgrade only)
@@ -3741,4 +3750,21 @@ model ClubJoinLink {
   createdAt DateTime       @default(now())
 
   @@index([clubId])
+}
+
+// How a player's per-game rating moved at the end of each rated tournament (see lib/services/ratings.ts).
+// Read by the player's own stats page; one row per player per tournament.
+model PlayerRatingChange {
+  id           String         @id @default(uuid())
+  playerId     String
+  player       PlayerProfile  @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  gameId       String
+  mode         TournamentMode
+  tournamentId String
+  ratingBefore Int
+  ratingAfter  Int
+  createdAt    DateTime       @default(now())
+
+  @@unique([playerId, tournamentId])
+  @@index([playerId, gameId, mode, createdAt])
 }

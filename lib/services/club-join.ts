@@ -120,8 +120,29 @@ export async function getJoinPreview(code: string, playerId?: string | null) {
   };
 }
 
+/**
+ * One join at a time per team (or per game for solo spots). A shared link can bring several people at once, and the
+ * roster limit (for example PUBG Mobile: 4 players + 2 substitutes) is checked by counting the roster, so without this
+ * two people could both be told there is room for the last place. The lock is only a mutex: the join itself runs on
+ * its own connections, and the lock is released when this transaction ends.
+ */
+async function withSpotLock<T>(clubId: string, spot: { gameId: string; teamId: string | null }, fn: () => Promise<T>): Promise<T> {
+  const key = `clubspot:${spot.teamId ?? `${clubId}:${spot.gameId}`}`;
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+      return fn();
+    },
+    { timeout: 20_000, maxWait: 10_000 }
+  );
+}
+
 /** Put a player on the roster through the normal invite rules. Used by the link and by the owner's "join my own team". */
 async function joinThroughInvite(club: ClubRow, playerId: string, spot: { gameId: string; teamId: string | null; role: ClubRosterRole }) {
+  return withSpotLock(club.id, spot, () => joinThroughInviteLocked(club, playerId, spot));
+}
+
+async function joinThroughInviteLocked(club: ClubRow, playerId: string, spot: { gameId: string; teamId: string | null; role: ClubRosterRole }) {
   // An invitation already waiting for this player is simply the one that gets accepted.
   const waiting = await prisma.clubInvite.findFirst({ where: { clubId: club.id, playerId, status: "pending", gameId: spot.gameId, teamId: spot.teamId, role: spot.role }, select: { id: true } });
   let inviteId = waiting?.id ?? null;
