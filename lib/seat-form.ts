@@ -3,6 +3,7 @@
 // components/tournaments/SeatsFields.tsx only shows it.
 import { isHeadToHead } from "@/lib/game-rules";
 import { MAX_ROOM_CAPACITY, MAX_ROOMS_PER_TOURNAMENT } from "@/lib/rooms";
+import { REJOIN_DEFAULTS, REJOIN_LIMITS } from "@/lib/rejoin-rules";
 import { PAY_WINDOW, REFUND_CUTOFF, type RefundPolicyKey } from "@/lib/seat-settings";
 
 export interface SeatForm {
@@ -18,11 +19,13 @@ export interface SeatForm {
   payWindowMinutes: string;
   refundPolicy: RefundPolicyKey;
   refundCutoffHours: string;
+  rejoinCooldownHours: string;
 }
 
 export const DEFAULT_SEAT_FORM: SeatForm = {
   useRooms: false, roomCount: "1", perRoom: "", firstStart: "", everyMinutes: "30", maxTeams: "64",
-  waitlistEnabled: true, payWindowMinutes: String(PAY_WINDOW.fallback), refundPolicy: "organizer_decides", refundCutoffHours: String(REFUND_CUTOFF.fallback),
+  waitlistEnabled: true, payWindowMinutes: String(PAY_WINDOW.fallback), refundPolicy: "tiered", refundCutoffHours: String(REFUND_CUTOFF.standard),
+  rejoinCooldownHours: String(REJOIN_DEFAULTS.rejoinCooldownHours),
 };
 
 type GameLimit = { maxPerMatch?: number | null } | null | undefined;
@@ -49,7 +52,7 @@ export function totalSeatsOf(f: SeatForm): number | null {
 }
 
 /** A message when the form can't be sent yet. */
-export function seatFormError(f: SeatForm, paid: boolean): string | null {
+export function seatFormError(f: SeatForm, paid: boolean, startAtIso?: string): string | null {
   if (f.useRooms) {
     const c = whole(f.roomCount), p = whole(f.perRoom);
     if (!Number.isInteger(c) || c < 1) return "Enter how many rooms you want.";
@@ -62,13 +65,22 @@ export function seatFormError(f: SeatForm, paid: boolean): string | null {
     const n = whole(f.maxTeams);
     if (!Number.isInteger(n) || n < 1) return "Enter the most teams you will take (at least 1).";
   }
+  for (const [k, what] of [["rejoinCooldownHours", "wait before rejoining"]] as const) {
+    const n = whole(f[k]), { min, max } = REJOIN_LIMITS[k];
+    if (!Number.isInteger(n) || n < min || n > max) return `Enter ${min} to ${max} for the ${what}.`;
+  }
+  // The wait can't be longer than the time left before the start, or nobody could ever join again.
+  if (startAtIso) {
+    const left = (new Date(startAtIso).getTime() - Date.now()) / 3_600_000;
+    if (left > 0 && Number(f.rejoinCooldownHours) > left) return `The wait before rejoining can't be longer than the time left before the start (about ${Math.floor(left)} hours).`;
+  }
   if (paid) {
     const w = whole(f.payWindowMinutes);
     if (f.waitlistEnabled && (!Number.isInteger(w) || w < PAY_WINDOW.min || w > PAY_WINDOW.max)) {
       return `Give a promoted team ${PAY_WINDOW.min} to ${PAY_WINDOW.max} minutes to pay.`;
     }
     const h = whole(f.refundCutoffHours);
-    if (f.refundPolicy === "full_before_cutoff" && (!Number.isInteger(h) || h < REFUND_CUTOFF.min || h > REFUND_CUTOFF.max)) {
+    if ((f.refundPolicy === "full_before_cutoff" || f.refundPolicy === "tiered") && (!Number.isInteger(h) || h < REFUND_CUTOFF.min || h > REFUND_CUTOFF.max)) {
       return `The refund cut-off must be ${REFUND_CUTOFF.min} to ${REFUND_CUTOFF.max} hours.`;
     }
   }
@@ -81,11 +93,14 @@ export function seatFormError(f: SeatForm, paid: boolean): string | null {
  * (and are only sent as chosen) for a paid tournament.
  */
 export function seatPayload(f: SeatForm, paid: boolean, startAtIso: string | undefined) {
-  const out: Record<string, unknown> = { waitlistEnabled: f.waitlistEnabled };
+  const out: Record<string, unknown> = {
+    waitlistEnabled: f.waitlistEnabled,
+    rejoinCooldownHours: Number(f.rejoinCooldownHours),
+  };
   if (paid) {
     out.payWindowMinutes = f.waitlistEnabled ? Number(f.payWindowMinutes) : PAY_WINDOW.fallback;
     out.refundPolicy = f.refundPolicy;
-    out.refundCutoffHours = f.refundPolicy === "full_before_cutoff" ? Number(f.refundCutoffHours) : REFUND_CUTOFF.fallback;
+    out.refundCutoffHours = f.refundPolicy === "full_before_cutoff" || f.refundPolicy === "tiered" ? Number(f.refundCutoffHours) : REFUND_CUTOFF.fallback;
   }
   if (f.useRooms) {
     const count = Number(f.roomCount);

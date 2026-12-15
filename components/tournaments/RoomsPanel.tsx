@@ -3,6 +3,7 @@
 // Rooms and seats on the organizer's tournament page: see how full each room is, rename it, move its
 // start time, change its seats, add rooms, remove an empty one, and set the waiting list, the payment
 // window and (before anyone has entered) the refund policy.
+import InfoTip from "@/components/ui/InfoTip";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Panel } from "@/components/ui/Panel";
@@ -30,6 +31,7 @@ interface Settings {
   payWindowMinutes: number;
   refundPolicy: RefundPolicyKey;
   refundCutoffHours: number;
+  rejoinCooldownHours: number;
 }
 
 export default function RoomsPanel({
@@ -115,13 +117,16 @@ export default function RoomsPanel({
   const addWarning = game ? roomSizeWarning(game, Number(add.capacity)) : null;
 
   // ---- settings
-  const [s, setS] = useState({ waitlistEnabled: settings.waitlistEnabled, pay: String(settings.payWindowMinutes), policy: settings.refundPolicy, cutoff: String(settings.refundCutoffHours) });
-  const settingsDirty = s.waitlistEnabled !== settings.waitlistEnabled || s.pay !== String(settings.payWindowMinutes) || s.policy !== settings.refundPolicy || s.cutoff !== String(settings.refundCutoffHours);
+  const [s, setS] = useState({ waitlistEnabled: settings.waitlistEnabled, pay: String(settings.payWindowMinutes), policy: settings.refundPolicy, cutoff: String(settings.refundCutoffHours), rejoin: String(settings.rejoinCooldownHours) });
+  const settingsDirty = s.waitlistEnabled !== settings.waitlistEnabled || s.pay !== String(settings.payWindowMinutes) || s.policy !== settings.refundPolicy || s.cutoff !== String(settings.refundCutoffHours) || s.rejoin !== String(settings.rejoinCooldownHours);
   async function saveSettings() {
     const pay = Number(s.pay), cutoff = Number(s.cutoff);
     if (paid && s.waitlistEnabled && (!Number.isInteger(pay) || pay < PAY_WINDOW.min || pay > PAY_WINDOW.max)) return setError(`Give teams ${PAY_WINDOW.min} to ${PAY_WINDOW.max} minutes to pay.`);
-    if (paid && !refundLocked && s.policy === "full_before_cutoff" && (!Number.isInteger(cutoff) || cutoff < REFUND_CUTOFF.min || cutoff > REFUND_CUTOFF.max)) return setError(`The cut-off must be ${REFUND_CUTOFF.min} to ${REFUND_CUTOFF.max} hours.`);
-    const body: Record<string, unknown> = { waitlistEnabled: s.waitlistEnabled };
+    if (paid && !refundLocked && (s.policy === "full_before_cutoff" || s.policy === "tiered") && (!Number.isInteger(cutoff) || cutoff < REFUND_CUTOFF.min || cutoff > REFUND_CUTOFF.max)) return setError(`The cut-off must be ${REFUND_CUTOFF.min} to ${REFUND_CUTOFF.max} hours.`);
+    const rejoin = Number(s.rejoin), left = tournamentStart ? (new Date(tournamentStart).getTime() - Date.now()) / 3_600_000 : null;
+    if (!Number.isInteger(rejoin) || rejoin < 0 || rejoin > 720) return setError("The wait before rejoining must be 0 to 720 hours.");
+    if (left !== null && left > 0 && rejoin > left) return setError(`The wait before rejoining can't be longer than the time left before the start (about ${Math.floor(left)} hours).`);
+    const body: Record<string, unknown> = { waitlistEnabled: s.waitlistEnabled, rejoinCooldownHours: rejoin };
     if (paid) {
       body.payWindowMinutes = pay;
       if (!refundLocked) { body.refundPolicy = s.policy; body.refundCutoffHours = cutoff; }
@@ -236,6 +241,11 @@ export default function RoomsPanel({
           </div>
         )}
 
+        <div className="max-w-[260px] mt-4">
+          <label className={labelClass} htmlFor="set-rejoin">Wait before rejoining (hours)<InfoTip text="After a cancellation that cost the player nothing (a full refund or a free entry), they cannot join this session or series again for this many hours. It never lasts longer than the time left before the start, and always ends at least 1 hour before it. A half refund, no refund, a missed session, or you cancelling never causes a wait. Use 0 for no wait. Default: 2." /></label>
+          <input id="set-rejoin" type="number" inputMode="numeric" min={0} max={720} value={s.rejoin} disabled={!editable} onChange={(e) => setS({ ...s, rejoin: e.target.value })} className={inputClass} />
+        </div>
+
         {paid && (
           <fieldset className="mt-4" disabled={!editable || refundLocked}>
             <legend className={labelClass}>Refund policy</legend>
@@ -251,9 +261,9 @@ export default function RoomsPanel({
                 </label>
               ))}
             </div>
-            {s.policy === "full_before_cutoff" && (
+            {(s.policy === "full_before_cutoff" || s.policy === "tiered") && (
               <div className="max-w-[260px] mt-3">
-                <label className={labelClass} htmlFor="set-cutoff">Cut-off (hours before the room starts)</label>
+                <label className={labelClass} htmlFor="set-cutoff">{s.policy === "tiered" ? "Full refund up to (hours before the room starts)" : "Cut-off (hours before the room starts)"}</label>
                 <input id="set-cutoff" type="number" inputMode="numeric" min={0} max={720} value={s.cutoff} onChange={(e) => setS({ ...s, cutoff: e.target.value })} className={inputClass} />
               </div>
             )}

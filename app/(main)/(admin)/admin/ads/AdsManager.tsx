@@ -15,7 +15,7 @@ interface Campaign {
   startsAt: string; endsAt: string | null; paidAmount: number | null; paidCurrency: string | null;
   impressions: number; clicks: number; impressions30: number; clicks30: number;
 }
-type Adsense = { adsenseClientId: string; adsenseSlotBrowse: string; adsenseSlotTournament: string; adsenseSlotDashboard: string };
+type Adsense = { adsenseClientId: string; adsenseSlotBrowse: string; adsenseSlotTournament: string; adsenseSlotDashboard: string; monetagZoneId: string; monetagTagUrl: string };
 
 const field = "w-full bg-bk-bg border border-bk-border text-bk-heading text-[13px] font-sans px-3 h-[36px]";
 const label = "block font-sans text-[11px] tracking-[0.8px] uppercase text-bk-muted mb-1 mt-3";
@@ -174,6 +174,15 @@ export default function AdsManager({ adsEnabled, adsense, euConsentReady, campai
             <div><label className={label}>Ad unit: browse pages</label><input className={field} value={as.adsenseSlotBrowse} onChange={(e) => setAs({ ...as, adsenseSlotBrowse: e.target.value })} inputMode="numeric" /></div>
             <div><label className={label}>Ad unit: tournament page</label><input className={field} value={as.adsenseSlotTournament} onChange={(e) => setAs({ ...as, adsenseSlotTournament: e.target.value })} inputMode="numeric" /></div>
             <div><label className={label}>Ad unit: dashboards</label><input className={field} value={as.adsenseSlotDashboard} onChange={(e) => setAs({ ...as, adsenseSlotDashboard: e.target.value })} inputMode="numeric" /></div>
+          </div>
+          <p className={label + " mt-6"}>Monetag (in-page push or vignette banner)</p>
+          <p className="font-sans text-[12px] text-bk-muted mb-1">
+            Create a zone in your Monetag account, then copy the zone ID and the https address in the tag&apos;s src. It shows only on
+            browse and tournament pages, never on join/payment, login or dashboards. Leave empty to keep it off. Name Monetag in your Privacy Policy.
+          </p>
+          <div className="grid sm:grid-cols-2 gap-x-4">
+            <div><label className={label}>Zone ID</label><input className={field} value={as.monetagZoneId} onChange={(e) => setAs({ ...as, monetagZoneId: e.target.value })} inputMode="numeric" /></div>
+            <div><label className={label}>Tag address (src)</label><input className={field} value={as.monetagTagUrl} onChange={(e) => setAs({ ...as, monetagTagUrl: e.target.value })} placeholder="https://…/tag.min.js" /></div>
           </div>
           <label className="flex items-start gap-2 font-sans text-[13px] text-bk-body mt-4">
             <input type="checkbox" className="mt-1" checked={euReady} onChange={(e) => setEuReady(e.target.checked)} />

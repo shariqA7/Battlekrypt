@@ -362,6 +362,7 @@ export default async function ManageTournamentPage({
               payWindowMinutes: tournament.payWindowMinutes,
               refundPolicy: tournament.refundPolicy as RefundPolicyKey,
               refundCutoffHours: tournament.refundCutoffHours,
+              rejoinCooldownHours: tournament.rejoinCooldownHours,
             }}
             game={{ name: tournament.game.name, maxPerMatch: tournament.game.maxPerMatch, teamSizeMax: tournament.game.teamSizeMax }}
             tournamentStart={tournament.startAt ? tournament.startAt.toISOString() : null}

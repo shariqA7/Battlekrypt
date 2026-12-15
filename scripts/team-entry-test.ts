@@ -15,10 +15,12 @@ async function main() {
   ok("rule: solo does not", !requiresClubTeam("solo") && !requiresClubTeam(null) && !requiresClubTeam(undefined));
   ok("state: nothing -> create a club", teamEntryState(none) === "no_club");
   ok("state: owner of an approved club with a team for the game -> ready", teamEntryState({ ...none, ownsClub: true, ownedClubApproved: true, hasEligibleTeam: true, onClubRoster: true }) === "ready");
-  ok("state: any club member of a club with a team for the game -> ready", teamEntryState({ ...none, hasEligibleTeam: true, onClubRoster: true }) === "ready");
+  ok("state: a player on a team for the game -> ready", teamEntryState({ ...none, hasEligibleTeam: true, onClubRoster: true }) === "ready");
   ok("state: owner with no team for this game", teamEntryState({ ...none, ownsClub: true, ownedClubApproved: true }) === "no_team_for_game");
   ok("state: owner of a club still awaiting approval", teamEntryState({ ...none, ownsClub: true, ownedClubApproved: false }) === "club_pending");
   ok("state: member of a club that has no team for this game", teamEntryState({ ...none, onClubRoster: true }) === "no_team_for_game");
+  ok("state: member of a club whose team for this game they aren't on", teamEntryState({ ...none, onClubRoster: true, clubHasTeamForGame: true }) === "not_on_team");
+  ok("state: an owner is never told 'not on a team' (they enter every team of their club)", teamEntryState({ ...none, ownsClub: true, ownedClubApproved: true, clubHasTeamForGame: true }) === "no_team_for_game");
 
   // ---- the club-entry error map: every code registerForTournament can return needs an entry ----
   for (const code of ["conditions_not_met", "organizer_paused", "payment_proof_required", "payment_reference_required", "already_registered", "registration_closed"]) {
@@ -63,7 +65,7 @@ async function main() {
   const s5 = await st("owner", squadB.id);
   ok("status: owner whose club has no team for this game is told to add one", s5?.required === true && s5.state === "no_team_for_game" && s5.gameName === "Game B");
   const s6 = await st("member", squadA.id);
-  ok("status: a club member whose club has a team for the game can enter", s6?.required === true && s6.state === "ready" && !s6.ownsClub);
+  ok("status: a club player who isn't on a team for this game can't enter yet", s6?.required === true && s6.state === "not_on_team" && !s6.ownsClub);
   const s7 = await st("pend", squadA.id);
   ok("status: a club awaiting approval is not ready", s7?.required === true && s7.state === "club_pending");
   const s8 = await st("cap", squadB.id);
@@ -74,12 +76,13 @@ async function main() {
   ok("actor: the owner may act for the team", !("error" in (await resolveTeamActor("owner", teamA.id))));
   ok("actor: the captain may", !("error" in (await resolveTeamActor("cap", teamA.id))));
   ok("actor: an ordinary team member may", !("error" in (await resolveTeamActor("mate", teamA.id))));
-  ok("actor: a club member on another game's roster spot may (anyone from the club)", !("error" in (await resolveTeamActor("member", teamA.id))));
+  ok("actor: a club player who is not on THIS team may not (only the owner and the team's own players)", "error" in (await resolveTeamActor("member", teamA.id)));
   ok("actor: a stranger may not", "error" in (await resolveTeamActor("newbie", teamA.id)));
   ok("actor: a different club's owner may not", "error" in (await resolveTeamActor("pend", teamA.id)));
   const opt = await getClubEntryOptions("mate", squadA.id);
   ok("options: a team member is offered the club's team for this game", !!opt && opt.teams.length === 1 && opt.teams[0].id === teamA.id);
   ok("options: a member of a club with no team for this game sees none", (await getClubEntryOptions("member", squadB.id))?.teams.length === 0);
+  ok("options: a club player who is not on this team isn't offered it", (await getClubEntryOptions("member", squadA.id))?.teams.length === 0);
   ok("options: a stranger gets nothing", (await getClubEntryOptions("newbie", squadA.id)) === null);
 
   await prisma.notification.deleteMany({});

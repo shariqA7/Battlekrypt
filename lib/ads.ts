@@ -52,7 +52,7 @@ export const shouldShowAds = cache(async (): Promise<boolean> => {
 // counts as a player), and the AdSense settings.
 export type AdContext =
   | { show: false }
-  | { show: true; viewer: AdViewer; adsense: { clientId: string | null; euConsentReady: boolean; slots: { browse: string | null; tournament_detail: string | null; dashboard: string | null } } };
+  | { show: true; viewer: AdViewer; adsense: { clientId: string | null; euConsentReady: boolean; slots: { browse: string | null; tournament_detail: string | null; dashboard: string | null } }; monetag: { zoneId: string | null; tagUrl: string | null } };
 
 export const getAdContext = cache(async (): Promise<AdContext> => {
   const settings = await prisma.siteSettings.findUnique({ where: { id: "singleton" } });
@@ -77,5 +77,6 @@ export const getAdContext = cache(async (): Promise<AdContext> => {
       euConsentReady: settings.adsenseEuConsentReady,
       slots: { browse: settings.adsenseSlotBrowse, tournament_detail: settings.adsenseSlotTournament, dashboard: settings.adsenseSlotDashboard },
     },
+    monetag: { zoneId: settings.monetagZoneId, tagUrl: settings.monetagTagUrl },
   };
 });

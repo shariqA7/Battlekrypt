@@ -67,7 +67,7 @@ async function main() {
   ok("adsense: bad ids refused", !validateAdsense({ adsenseClientId: "<script>" }).ok && !validateAdsense({ adsenseSlotBrowse: "abc" }).ok && !validateAdsense({ adsenseClientId: "pub-123" }).ok);
   const cleared = validateAdsense({ adsenseClientId: "" });
   ok("adsense: an empty value clears the field", cleared.ok && cleared.value.adsenseClientId === null);
-  ok("adsense: slot for each placement", adsenseSlotFor({ adsenseClientId: "x", adsenseSlotBrowse: "1", adsenseSlotTournament: "2", adsenseSlotDashboard: "3" }, "tournament_detail") === "2");
+  ok("adsense: slot for each placement", adsenseSlotFor({ adsenseClientId: "x", adsenseSlotBrowse: "1", adsenseSlotTournament: "2", adsenseSlotDashboard: "3", monetagZoneId: null, monetagTagUrl: null }, "tournament_detail") === "2");
 
   // ---- permission ----
   ok("permission: ads is a staff permission, admins can edit it", STAFF_PERMISSION_KEYS.includes("ads" as never) && ROLE_TEMPLATES.admin.ads === "edit");

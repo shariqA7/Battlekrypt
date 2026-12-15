@@ -21,22 +21,31 @@ export interface RefundInput {
 
 export const hoursUntil = (start: Date | null, now: Date) => (start ? (start.getTime() - now.getTime()) / 3_600_000 : Infinity);
 
-export function decideRefund(i: RefundInput): { status: RefundStatusKey; reason: string } {
-  if (i.entryType !== "paid" || !i.sentMoney) return { status: "not_applicable", reason: "There is nothing to refund." };
-  if (!i.hadSeat) return { status: "owed", reason: "You never got a seat, so your payment is refunded in full." };
+/** What share of the fee comes back: 100, 50 or 0, or null while it is still undecided. */
+export type RefundDecision = { status: RefundStatusKey; reason: string; percent: number | null };
+
+export function decideRefund(i: RefundInput): RefundDecision {
+  if (i.entryType !== "paid" || !i.sentMoney) return { status: "not_applicable", reason: "There is nothing to refund.", percent: i.hadSeat ? 100 : null };
+  if (!i.hadSeat) return { status: "owed", percent: null, reason: "You never got a seat, so your payment is refunded in full." };
   switch (i.policy) {
     case "no_refund":
-      return { status: "declined", reason: "This tournament doesn't refund withdrawals." };
+      return { status: "declined", percent: 0, reason: "This tournament doesn't refund withdrawals." };
+    case "tiered": {
+      const left = hoursUntil(i.roomStart, i.now);
+      if (left >= i.cutoffHours) return { status: "owed", percent: 100, reason: "You cancelled early enough for a full refund." };
+      if (left >= Math.floor(i.cutoffHours / 2)) return { status: "owed", percent: 50, reason: `You get half of your entry fee back, because you cancelled less than ${i.cutoffHours} hours before the start.` };
+      return { status: "declined", percent: 0, reason: "You cancelled too close to the start for a refund." };
+    }
     case "full_before_cutoff": {
       const left = hoursUntil(i.roomStart, i.now);
       return left >= i.cutoffHours
-        ? { status: "owed", reason: "You withdrew in time, so you get a full refund." }
-        : { status: "declined", reason: `Refunds close ${i.cutoffHours} ${i.cutoffHours === 1 ? "hour" : "hours"} before the room starts, so this one isn't eligible.` };
+        ? { status: "owed", percent: 100, reason: "You withdrew in time, so you get a full refund." }
+        : { status: "declined", percent: 0, reason: `Refunds close ${i.cutoffHours} ${i.cutoffHours === 1 ? "hour" : "hours"} before the room starts, so this one isn't eligible.` };
     }
     case "if_resold":
-      return { status: "waiting_resale", reason: "You'll be refunded if another team takes your seat from the waiting list." };
+      return { status: "waiting_resale", percent: null, reason: "You'll be refunded if another team takes your seat from the waiting list." };
     default:
-      return { status: "requested", reason: "The organizer will decide on your refund." };
+      return { status: "requested", percent: null, reason: "The organizer will decide on your refund." };
   }
 }
 

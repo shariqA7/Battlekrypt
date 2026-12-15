@@ -216,7 +216,7 @@ function memberCap(mode: string, maxTeamSize: number | null) {
   return maxTeamSize ?? Infinity;
 }
 
-/** Anyone in the club may act for one of its teams: the owner, or a player on the club's roster. */
+/** Who may act for a club team: the owner, or a player on THAT team (same rule as entering a tournament). */
 async function clubTeamActor(userId: string, teamId: string) {
   const team = await prisma.clubTeam.findUnique({
     where: { id: teamId },
@@ -224,7 +224,7 @@ async function clubTeamActor(userId: string, teamId: string) {
   });
   if (!team || team.club.status !== "approved") return null;
   if (team.club.userId !== userId) {
-    const member = await prisma.clubRoster.findFirst({ where: { clubId: team.club.id, player: { userId } }, select: { id: true } });
+    const member = await prisma.clubRoster.findFirst({ where: { clubId: team.club.id, teamId: team.id, player: { userId } }, select: { id: true } });
     if (!member) return null;
   }
   return team;

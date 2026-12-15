@@ -101,7 +101,7 @@ export async function listCampaignsWithStats(now = new Date()) {
 export async function getAdsenseSettings() {
   const s = await prisma.siteSettings.findUnique({
     where: { id: "singleton" },
-    select: { adsEnabled: true, adsenseClientId: true, adsenseSlotBrowse: true, adsenseSlotTournament: true, adsenseSlotDashboard: true, adsenseEuConsentReady: true },
+    select: { adsEnabled: true, adsenseClientId: true, adsenseSlotBrowse: true, adsenseSlotTournament: true, adsenseSlotDashboard: true, adsenseEuConsentReady: true, monetagZoneId: true, monetagTagUrl: true },
   });
   return {
     adsEnabled: s?.adsEnabled ?? false,
@@ -110,6 +110,8 @@ export async function getAdsenseSettings() {
     adsenseSlotTournament: s?.adsenseSlotTournament ?? null,
     adsenseSlotDashboard: s?.adsenseSlotDashboard ?? null,
     adsenseEuConsentReady: s?.adsenseEuConsentReady ?? false,
+    monetagZoneId: s?.monetagZoneId ?? null,
+    monetagTagUrl: s?.monetagTagUrl ?? null,
   };
 }
 

@@ -21,6 +21,7 @@ export default function FilterBar() {
   const [game, setGame] = useState(searchParams.get("game") ?? "");
   const [entryType, setEntryType] = useState(searchParams.get("entryType") ?? "");
   const [type, setType] = useState(searchParams.get("type") ?? "");
+  const [status, setStatus] = useState(searchParams.get("status") ?? "");
   const [mode, setMode] = useState(searchParams.get("mode") ?? "");
   const [place, setPlace] = useState(
     searchParams.get("country") ? `c:${searchParams.get("country")}` : searchParams.get("region") ? `r:${searchParams.get("region")}` : ""
@@ -36,7 +37,7 @@ export default function FilterBar() {
 
   function applyFilters(overrides: Record<string, string> = {}) {
     const { place: placeOverride, ...rest } = overrides;
-    const next = { search, game, entryType, type, mode, audienceScope, venueType, ...rest };
+    const next = { search, game, entryType, type, mode, audienceScope, venueType, status, ...rest };
     const query = new URLSearchParams();
     Object.entries(next).forEach(([key, value]) => {
       if (value) query.set(key, value);
@@ -55,6 +56,11 @@ export default function FilterBar() {
 
   return (
     <div className="bg-bk-surface border border-bk-border p-3 mb-6">
+      <div className="flex flex-wrap gap-2 mb-2.5" role="group" aria-label="Status">
+        {[["", "Open"], ["in_progress", "Live now"], ["completed", "Completed"], ["cancelled", "Cancelled"]].map(([val, label]) => (
+          <button key={val} type="button" className={pillClass(status === val)} aria-pressed={status === val} onClick={() => { setStatus(val); applyFilters({ status: val }); }}>{label}</button>
+        ))}
+      </div>
       <div className="flex flex-wrap gap-2 mb-2.5">
         <input
           value={search}

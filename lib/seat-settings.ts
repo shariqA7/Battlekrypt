@@ -1,19 +1,21 @@
 // The organizer's seat settings for a tournament: the waiting list, how long a promoted team has
 // to pay, the refund policy, and (when creating) how many rooms to start with. Pure, so it is easy
 // to test, and shared by the create and edit routes.
+import { REJOIN_DEFAULTS, REJOIN_LIMITS } from "@/lib/rejoin-rules";
 import { roomPlanError, type RoomPlan } from "@/lib/rooms";
 
-export const REFUND_POLICIES = ["organizer_decides", "no_refund", "full_before_cutoff", "if_resold"] as const;
+export const REFUND_POLICIES = ["tiered", "organizer_decides", "no_refund", "full_before_cutoff", "if_resold"] as const;
 export type RefundPolicyKey = (typeof REFUND_POLICIES)[number];
 
 export const PAY_WINDOW = { min: 5, max: 1440, fallback: 60 } as const;
-export const REFUND_CUTOFF = { min: 0, max: 720, fallback: 24 } as const;
+export const REFUND_CUTOFF = { min: 0, max: 720, fallback: 24, standard: 12 } as const;
 
 export interface SeatSettings {
   waitlistEnabled: boolean;
   payWindowMinutes: number;
   refundPolicy: RefundPolicyKey;
   refundCutoffHours: number;
+  rejoinCooldownHours: number;
   rooms: RoomPlan | null;
 }
 
@@ -26,7 +28,7 @@ const num = (v: unknown) => (v === "" || v === null || v === undefined ? undefin
  */
 export function parseSeatSettings(body: Record<string, unknown>): { ok: true; value: SeatSettings } | { ok: false; message: string } {
   const value: SeatSettings = {
-    waitlistEnabled: true, payWindowMinutes: PAY_WINDOW.fallback, refundPolicy: "organizer_decides", refundCutoffHours: REFUND_CUTOFF.fallback, rooms: null,
+    waitlistEnabled: true, payWindowMinutes: PAY_WINDOW.fallback, refundPolicy: "organizer_decides", refundCutoffHours: REFUND_CUTOFF.fallback, ...REJOIN_DEFAULTS, rooms: null,
   };
   if (body.waitlistEnabled !== undefined) {
     if (typeof body.waitlistEnabled !== "boolean") return { ok: false, message: "The waiting list must be on or off." };
@@ -46,6 +48,14 @@ export function parseSeatSettings(body: Record<string, unknown>): { ok: true; va
     if (!isInt(cutoff) || cutoff < REFUND_CUTOFF.min || cutoff > REFUND_CUTOFF.max) return { ok: false, message: `The refund cut-off must be ${REFUND_CUTOFF.min} to ${REFUND_CUTOFF.max} hours before the room starts.` };
     value.refundCutoffHours = cutoff;
   }
+  const labels = { rejoinCooldownHours: "hours to wait before joining again" } as const;
+  for (const k of ["rejoinCooldownHours"] as const) {
+    const n = num(body[k]);
+    if (n === undefined) continue;
+    const { min, max } = REJOIN_LIMITS[k];
+    if (!isInt(n) || n < min || n > max) return { ok: false, message: `Enter ${min} to ${max} for the ${labels[k]}.` };
+    value[k] = n;
+  }
   if (body.rooms !== undefined && body.rooms !== null) {
     const r = body.rooms as Record<string, unknown>;
     if (typeof r !== "object") return { ok: false, message: "Room details are missing." };
@@ -62,6 +72,10 @@ export function parseSeatSettings(body: Record<string, unknown>): { ok: true; va
 /** One plain sentence a player reads before paying. */
 export function describeRefundPolicy(policy: RefundPolicyKey, cutoffHours: number): string {
   switch (policy) {
+    case "tiered": {
+      const half = Math.floor(cutoffHours / 2);
+      return `Full refund if you cancel at least ${cutoffHours} ${cutoffHours === 1 ? "hour" : "hours"} before the start. Half back from ${half} to ${cutoffHours} hours before. Nothing back after that.`;
+    }
     case "no_refund":
       return "No refunds. If you pull out after paying, your entry fee is not returned.";
     case "full_before_cutoff":
@@ -76,6 +90,7 @@ export function describeRefundPolicy(policy: RefundPolicyKey, cutoffHours: numbe
 }
 
 export const REFUND_POLICY_LABELS: Record<RefundPolicyKey, string> = {
+  tiered: "Standard: full, half or no refund by timing",
   organizer_decides: "I decide each case",
   no_refund: "No refunds",
   full_before_cutoff: "Full refund before a cut-off time",

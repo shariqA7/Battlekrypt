@@ -10,6 +10,8 @@ export default async function AdminAdsPage() {
       adsEnabled={settings.adsEnabled}
       adsense={{
         adsenseClientId: settings.adsenseClientId ?? "",
+        monetagZoneId: settings.monetagZoneId ?? "",
+        monetagTagUrl: settings.monetagTagUrl ?? "",
         adsenseSlotBrowse: settings.adsenseSlotBrowse ?? "",
         adsenseSlotTournament: settings.adsenseSlotTournament ?? "",
         adsenseSlotDashboard: settings.adsenseSlotDashboard ?? "",

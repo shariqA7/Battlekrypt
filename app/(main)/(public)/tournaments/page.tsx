@@ -22,6 +22,7 @@ export default async function TournamentsPage({
     type: (params.type || undefined) as never,
     mode: (params.mode || undefined) as never,
     entryType: (params.entryType || undefined) as never,
+    status: (["in_progress", "completed", "cancelled"].includes(params.status ?? "") ? params.status : undefined) as never,
     audienceScope: (params.audienceScope || undefined) as never,
     venueType: (params.venueType || undefined) as never,
     country: isCountryCode(params.country) ? params.country : undefined,

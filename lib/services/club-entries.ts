@@ -51,6 +51,7 @@ export const CLUB_ENTRY_ERRORS = {
   },
   full: { status: 409, message: "This tournament is full." },
   already_registered: { status: 409, message: "This team or player is already registered." },
+  rejoin_cooldown: { status: 409, message: "You recently cancelled this session, so you can join again in a little while. Please try again shortly." },
   conditions_not_met: { status: 400, message: "Tick every entry condition first." },
   organizer_paused: { status: 409, message: "This organizer's paid registrations are paused while an admin reviews player reports." },
   payment_proof_required: { status: 400, message: "Proof of payment is required." },
@@ -98,9 +99,9 @@ interface ActingClub {
   userId: string; // the club owner's account
 }
 
-// Who may act for a given ClubTeam: anyone in its club: the owner, or any player on the club's
-// roster (not only the team's own members or its captain). Returns the club (for
-// registerForTournament's clubId) or a failure.
+// Who may act for a given ClubTeam: the club owner, or any player on THAT team (the captain, a teammate,
+// a substitute), so the team can still enter when its captain isn't available. Players from the club's
+// other teams can't. Returns the club (for registerForTournament's clubId) or a failure.
 export async function resolveTeamActor(
   userId: string,
   teamId: string
@@ -115,7 +116,7 @@ export async function resolveTeamActor(
   if (team.club.userId === userId) return { club: team.club };
 
   const member = await prisma.clubRoster.findFirst({
-    where: { clubId: team.club.id, player: { userId } },
+    where: { clubId: team.club.id, teamId: team.id, player: { userId } },
     select: { id: true },
   });
   if (member) return { club: team.club };
@@ -344,24 +345,14 @@ export async function getClubEntryOptions(userId: string, tournamentId: string) 
     };
   }
 
-  // Any team of the game in any approved club they own or belong to: every club member can enter it.
-  const approvedClubIds = (
-    await prisma.clubProfile.findMany({
-      where: { status: "approved", OR: [{ userId }, { id: { in: memberClubIds } }] },
-      select: { id: true },
-    })
-  ).map((c) => c.id);
-  const teamIds = new Set(
-    (
-      await prisma.clubTeam.findMany({
-        where: { clubId: { in: approvedClubIds }, gameId: tournament.gameId },
-        select: { id: true },
-      })
-    ).map((t) => t.id)
-  );
-
+  // The teams of this game they may enter: every team of an approved club they own, or the team they play on.
+  // (Players of the club's other teams aren't offered it. See resolveTeamActor.)
   const teams = await prisma.clubTeam.findMany({
-    where: { id: { in: [...teamIds] }, gameId: tournament.gameId },
+    where: {
+      gameId: tournament.gameId,
+      club: { status: "approved" },
+      OR: [{ club: { userId } }, { members: { some: { player: { userId } } } }],
+    },
     include: { members: { include: { player: { include: { user: true } } } } },
   });
 
