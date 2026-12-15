@@ -5,6 +5,7 @@ import SessionBeacon from "@/components/analytics/SessionBeacon";
 import MobileTabBar from "@/components/layout/MobileTabBar";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveBan } from "@/lib/services/bans";
+import MonetagSlot from "@/components/ui/MonetagSlot";
 import { getFeatureFlags } from "@/lib/services/feature-flags";
 
 // Every route except (auth) lives under this group, so Nav shows
@@ -24,6 +25,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   return (
     <>
       <SessionBeacon />
+      <MonetagSlot />
       <Nav />
       {/* flex-1 pushes the footer to the bottom on short pages */}
       <div className="flex-1">

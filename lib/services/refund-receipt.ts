@@ -6,7 +6,7 @@
 import { prisma } from "@/lib/prisma";
 import { notify } from "@/lib/services/notifications";
 import { openDispute } from "@/lib/services/payment-disputes";
-import { entryAmount } from "@/lib/registration-amount";
+import { refundAmount } from "@/lib/registration-amount";
 import { formatMoney } from "@/lib/money";
 
 export const REFUND_ACK_DAYS = 7;
@@ -101,7 +101,7 @@ export async function listMyRefunds(userId: string) {
     where: { refundStatus: { in: ["owed", "refunded"] }, OR: [{ payerUserId: userId }, { payerUserId: null, player: { userId } }] },
     orderBy: { refundDecidedAt: "desc" }, take: 50,
     select: {
-      id: true, refundStatus: true, refundReceivedAt: true, refundNotReceivedAt: true, refundDecidedAt: true, paidAmount: true,
+      id: true, refundStatus: true, refundReceivedAt: true, refundNotReceivedAt: true, refundDecidedAt: true, refundPercent: true, paidAmount: true,
       tournament: { select: { name: true, slug: true, entryFeeAmount: true, entryFeeCurrency: true } },
     },
   });
@@ -123,7 +123,7 @@ export async function listMyRefunds(userId: string) {
   const entryList = rows.map((r) => ({
     kind: "entry" as const,
     id: r.id, session: r.tournament.name, slug: r.tournament.slug, sent: r.refundStatus === "refunded",
-    amount: entryAmount(r, r.tournament), currency: r.tournament.entryFeeCurrency,
+    amount: refundAmount(r, r.tournament, r.refundPercent), currency: r.tournament.entryFeeCurrency,
     answer: r.refundReceivedAt ? ("received" as const) : r.refundNotReceivedAt ? ("not_received" as const) : null,
     decidedAt: r.refundDecidedAt,
   }));

@@ -104,7 +104,7 @@ export async function PATCH(
   const seatParsed = parseSeatSettings({ ...body, rooms: undefined });
   if (!seatParsed.ok) return moneyError(seatParsed.message);
   const seat: Record<string, unknown> = {};
-  for (const k of ["waitlistEnabled", "payWindowMinutes", "refundPolicy", "refundCutoffHours"] as const) {
+  for (const k of ["waitlistEnabled", "payWindowMinutes", "refundPolicy", "refundCutoffHours", "rejoinCooldownHours"] as const) {
     if (body[k] !== undefined && body[k] !== "") seat[k] = seatParsed.value[k];
   }
 

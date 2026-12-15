@@ -179,7 +179,7 @@ export default function NewTournamentPage() {
     }
     const allFields = [...customFields, ...parsedConditions.fields];
 
-    const seatProblem = seatFormError(seat, entryType === "paid");
+    const seatProblem = seatFormError(seat, entryType === "paid", startAt ? new Date(startAt).toISOString() : undefined);
     if (seatProblem) {
       setError(seatProblem);
       return;

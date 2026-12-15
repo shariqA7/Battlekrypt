@@ -23,9 +23,14 @@ export default function TeamEntryGate({
         }
       : {
           title: `${clubName ?? "Your club"} has no ${gameName} team`,
-          body: `Ask your club owner to add a ${gameName} team. Once it exists, anyone in the club can enter it here.`,
+          body: `Ask your club owner to add a ${gameName} team and put you on it. Once you are on it, you can enter it here.`,
           action: null,
         },
+    not_on_team: {
+      title: `You're not on a ${gameName} team`,
+      body: `${clubName ?? "Your club"} has a ${gameName} team, but you aren't on it. Ask your club owner to add you to the team, then come back here to enter it.`,
+      action: null,
+    },
     club_pending: {
       title: "Your club isn't active yet",
       body: "Your club is waiting for approval. Once it is active you can add a team and enter.",

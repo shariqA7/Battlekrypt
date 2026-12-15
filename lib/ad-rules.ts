@@ -135,7 +135,7 @@ export const adsenseAllowedIn = (country: string | null | undefined, euConsentRe
 export const adsTxtLine = (clientId: string | null | undefined) =>
   clientId && /^ca-pub-\d{10,20}$/.test(clientId) ? `google.com, ${clientId.replace(/^ca-/, "")}, DIRECT, f08c47fec0942fa0\n` : null;
 
-export type AdsenseSettings = { adsenseClientId: string | null; adsenseSlotBrowse: string | null; adsenseSlotTournament: string | null; adsenseSlotDashboard: string | null };
+export type AdsenseSettings = { adsenseClientId: string | null; adsenseSlotBrowse: string | null; adsenseSlotTournament: string | null; adsenseSlotDashboard: string | null; monetagZoneId: string | null; monetagTagUrl: string | null };
 export type AdsenseUpdate = Partial<AdsenseSettings> & { adsenseEuConsentReady?: boolean };
 const optional = (v: unknown, re: RegExp): string | null | undefined => {
   if (v === undefined) return undefined;
@@ -154,6 +154,8 @@ export function validateAdsense(raw: Record<string, unknown>): { ok: true; value
     ["adsenseSlotBrowse", /^\d{6,20}$/, "Ad unit IDs are numbers (about 10 digits)."],
     ["adsenseSlotTournament", /^\d{6,20}$/, "Ad unit IDs are numbers (about 10 digits)."],
     ["adsenseSlotDashboard", /^\d{6,20}$/, "Ad unit IDs are numbers (about 10 digits)."],
+    ["monetagZoneId", /^\d{5,12}$/, "The Monetag zone ID is a number."],
+    ["monetagTagUrl", /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/[A-Za-z0-9._~\/-]*$/, "Paste the https:// address from the src of your Monetag tag, with no query string."],
   ];
   for (const [key, re, msg] of fields) {
     if (raw[key] === undefined) continue;

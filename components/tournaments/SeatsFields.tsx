@@ -2,6 +2,7 @@
 
 // The organizer's seat settings on the tournament form: how many rooms and seats, whether extra teams
 // can wait for a seat, and (for paid events) the payment window and the refund policy.
+import InfoTip from "@/components/ui/InfoTip";
 import { useState } from "react";
 import { toast } from "@/lib/toast";
 import { entryWord, isHeadToHead, roomSizeWarning, type GameRules } from "@/lib/game-rules";
@@ -136,8 +137,24 @@ export default function SeatsFields({
           <fieldset className="mt-5">
             <legend className={`${labelClass} mt-0`}>Refund policy</legend>
             <p className="font-sans text-[11px] text-bk-muted mb-2">Players read this before they pay, and it can&apos;t change once teams have entered.</p>
-            <div className="space-y-2">
-              {REFUND_POLICIES.map((p: RefundPolicyKey) => (
+            <label className="flex items-start gap-2 mb-3 cursor-pointer">
+              <input type="checkbox" className="mt-0.5 w-4 h-4 shrink-0" checked={value.refundPolicy === "tiered"}
+                onChange={(e) => set({ refundPolicy: e.target.checked ? "tiered" : "organizer_decides" })} />
+              <span className="font-sans text-[13px] text-bk-heading">
+                Use the standard cancellation policy
+                <InfoTip text={`Players who cancel at least ${Number(value.refundCutoffHours) || 12} hours before the start get a full refund. From half that time up to then they get half back. After that, nothing. Players can always cancel; this only decides the refund. A cancellation with a full refund also means a short wait before rejoining (set below). You send the refunds yourself and mark them done. Turn this off to choose your own policy instead.`} />
+              </span>
+            </label>
+            {value.refundPolicy === "tiered" && (
+              <div className="max-w-[260px] mb-2">
+                <label className={labelClass} htmlFor="seat-cutoff">Full refund up to (hours before the start)<InfoTip text="Half-refund starts at half this many hours. Default: 12 hours, so 12+ hours is a full refund, 6 to 12 hours is half, and under 6 hours is nothing." /></label>
+                <input id="seat-cutoff" type="number" inputMode="numeric" min={0} max={720} value={value.refundCutoffHours} onChange={(e) => set({ refundCutoffHours: e.target.value })} className={inputClass} />
+                <p className="font-sans text-[12px] text-bk-muted mt-1">{describeRefundPolicy("tiered", Number(value.refundCutoffHours) || 0)}</p>
+              </div>
+            )}
+            {value.refundPolicy !== "tiered" && <p className="font-sans text-[12px] text-bk-muted mb-2">Choose your own policy:</p>}
+            <div className={`space-y-2 ${value.refundPolicy === "tiered" ? "hidden" : ""}`}>
+              {REFUND_POLICIES.filter((p: RefundPolicyKey) => p !== "tiered").map((p: RefundPolicyKey) => (
                 <label key={p} className={`flex items-start gap-2 px-3 py-2 border cursor-pointer ${value.refundPolicy === p ? "border-bk-gold-light bg-bk-gold-from/10" : "border-bk-border bg-bk-bg"}`}>
                   <input type="radio" name="refund-policy" checked={value.refundPolicy === p} onChange={() => set({ refundPolicy: p })} className="mt-1 w-4 h-4 shrink-0" />
                   <span className="font-sans text-[13px] text-bk-heading">
@@ -156,6 +173,17 @@ export default function SeatsFields({
           </fieldset>
         </>
       )}
+
+      <fieldset className="mt-5">
+        <legend className={`${labelClass} mt-0`}>Rejoining after a cancellation</legend>
+        <p className="font-sans text-[12px] text-bk-muted mb-2">The default suits most tournaments. Change it only if you want something different.</p>
+        <div className="max-w-[260px]">
+          <div>
+            <label className={labelClass} htmlFor="seat-rejoin">Wait before rejoining (hours)<InfoTip text="After a cancellation that cost the player nothing (a full refund or a free entry), they cannot join this session or series again for this many hours. This is to stop people joining and cancelling over and over to hold seats. It never lasts longer than the time left before the start, and always ends at least 1 hour before it, so they can still rejoin. A half refund, no refund, a missed session, or you cancelling never causes a wait, and leaving is never blocked. Use 0 for no wait. Default: 2." /></label>
+            <input id="seat-rejoin" type="number" inputMode="numeric" min={0} max={720} value={value.rejoinCooldownHours} onChange={(e) => set({ rejoinCooldownHours: e.target.value })} className={inputClass} />
+          </div>
+        </div>
+      </fieldset>
     </div>
   );
 }

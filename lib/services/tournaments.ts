@@ -6,6 +6,7 @@
 // route handlers give mobile/external clients the identical logic.
 // Business rules live here ONCE, not duplicated between a page and a route.
 
+import { checkRejoin } from "@/lib/services/rejoin";
 import { gameVisibilityWhere } from "@/lib/game-region";
 import { checkConsentGate } from "@/lib/services/parental-consent";
 import { checkAgeGate } from "@/lib/services/age-gate";
@@ -207,6 +208,7 @@ export interface CreateTournamentInput {
   payWindowMinutes?: number;
   refundPolicy?: RefundPolicyKey;
   refundCutoffHours?: number;
+  rejoinCooldownHours?: number;
   teamsPerRoom?: number;
   format: Prisma.TournamentCreateInput["format"];
   entryType: EntryType;
@@ -274,6 +276,7 @@ export async function createTournament(input: CreateTournamentInput) {
       payWindowMinutes: input.payWindowMinutes,
       refundPolicy: input.refundPolicy,
       refundCutoffHours: input.refundCutoffHours,
+      rejoinCooldownHours: input.rejoinCooldownHours,
       teamsPerRoom: input.teamsPerRoom,
       format: input.format,
       entryType: input.entryType,
@@ -580,6 +583,10 @@ export async function registerForTournament(input: RegisterInput) {
     },
   });
   if (existing) return { error: "already_registered" as const };
+
+  // A cancellation that cost nothing (full refund or free entry) means a short wait before joining this session or series again.
+  const wait = await checkRejoin(tournament, allPlayerIds);
+  if (wait) return { error: "rejoin_cooldown" as const, until: wait.until };
 
   // Age gate: every player on this entry needs a date of birth on file and must
   // meet the tournament's minimum age (13 / 16 / 18).
@@ -1095,6 +1102,7 @@ export interface UpdateTournamentInput {
   payWindowMinutes?: number;
   refundPolicy?: RefundPolicyKey;
   refundCutoffHours?: number;
+  rejoinCooldownHours?: number;
   entryFeeAmount?: number;
   entryFeeCurrency?: string;
   paymentInstructions?: string;

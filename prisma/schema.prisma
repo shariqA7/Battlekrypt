@@ -1191,6 +1191,8 @@ model Tournament {
   payWindowMinutes       Int                      @default(60)
   refundPolicy           RefundPolicy             @default(organizer_decides)
   refundCutoffHours      Int                      @default(24)
+  // A cancellation that cost nothing means a short wait before joining again. See lib/rejoin-rules.ts.
+  rejoinCooldownHours    Int                      @default(2)
   penalties              Penalty[]
   flags                  TournamentFlag[]
   teamEntries            TeamEntry[]
@@ -1461,6 +1463,7 @@ enum RefundPolicy {
   no_refund
   full_before_cutoff // full refund if withdrawn at least refundCutoffHours before the room starts
   if_resold // refund only if the seat is taken by someone from the waiting list
+  tiered // full refund at least refundCutoffHours before the start, half from half that long, none after
 }
 
 enum RefundStatus {
@@ -1572,6 +1575,7 @@ model Registration {
   withdrawReason  String?
   releaseReason   String? // set when the system released the seat (e.g. payment window ended)
   refundStatus    RefundStatus    @default(not_applicable)
+  refundPercent   Int? // 100, 50 or 0 of what was paid; null while the organizer still decides
   refundDecidedAt DateTime?
   refundedAt      DateTime?
 
@@ -1655,6 +1659,9 @@ model SiteSettings {
   // Set once a consent message for the EU/UK/Switzerland is live (Google's CMP in AdSense > Privacy &
   // messaging, or another certified CMP). Until then AdSense is not shown to those visitors.
   adsenseEuConsentReady     Boolean @default(false)
+  // Monetag: zone id and the tag URL from the snippet Monetag gives you. Both empty = Monetag off.
+  monetagZoneId             String?
+  monetagTagUrl             String?
   // A challenge whose cash prize (in USD) is above this waits for admin
   // approval before it goes live. Plan caps (Plan.limits) apply first.
   challengeReviewUsd        Decimal @default(10000) @db.Decimal(14, 2)

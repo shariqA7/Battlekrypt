@@ -18,6 +18,7 @@ import { parentalConsentOn } from "@/lib/services/feature-flags";
 import { consentNeeded } from "@/lib/consent";
 import { getConsentStateForPlayer } from "@/lib/services/parental-consent";
 import { redirect } from "next/navigation";
+import { outcomeOf, OUTCOME_LABEL, TAB_OF, TAB_LABEL, TAB_ORDER, type SessionTab } from "@/lib/session-outcome";
 import { roomLabel } from "@/lib/rooms";
 import { REFUND_STATUS_LABEL, type RefundStatusKey } from "@/lib/refunds";
 
@@ -138,7 +139,8 @@ function RegistrationCard({ r, canReport = false, canRate = false, myStars = nul
   );
 }
 
-export default async function PlayerDashboard() {
+export default async function PlayerDashboard({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab: tabParam } = await searchParams;
   const flags = await getFeatureFlags();
   const reportsOn = flags.playerReports;
   const ratingsOn = flags.organizerRatings;
@@ -175,8 +177,10 @@ export default async function PlayerDashboard() {
   const name = playerProfile?.user.displayName ?? `${playerProfile?.firstName ?? ""} ${playerProfile?.lastName ?? ""}`.trim();
 
   const isPast = (r: Reg) => r.tournament.status === "completed" || r.tournament.status === "cancelled";
-  const current = registrations.filter((r) => !isPast(r));
-  const past = registrations.filter(isPast);
+  const classified = registrations.map((r) => ({ r, outcome: outcomeOf(r) }));
+  const tabCount = Object.fromEntries(TAB_ORDER.map((t) => [t, classified.filter((c) => TAB_OF[c.outcome] === t).length])) as Record<SessionTab, number>;
+  const tab = (TAB_ORDER as string[]).includes(tabParam ?? "") ? (tabParam as SessionTab) : "upcoming";
+  const shown = classified.filter((c) => TAB_OF[c.outcome] === tab);
   const approved = registrations.filter((r) => r.status === "approved").length;
   const pending = registrations.filter((r) => r.status === "pending").length;
 
@@ -222,32 +226,29 @@ export default async function PlayerDashboard() {
           </Panel>
         ) : (
           <>
-            {current.length > 0 && (
+            <nav aria-label="My sessions" className="flex flex-wrap gap-2 mb-4">
+              {TAB_ORDER.map((t) => (
+                <Link key={t} href={t === "upcoming" ? "/dashboard" : `/dashboard?tab=${t}`} aria-current={t === tab ? "page" : undefined}
+                  className={`font-sans text-[11px] uppercase tracking-[0.8px] px-3 min-h-[36px] inline-flex items-center gap-1.5 border ${t === tab ? "bg-bk-gold-light text-bk-bg border-bk-gold-light font-bold" : "bg-bk-bg text-bk-body border-bk-border hover:border-bk-gold-to"}`}>
+                  {TAB_LABEL[t]}<span className={t === "action" && tabCount[t] > 0 && t !== tab ? "text-bk-gold-light font-bold" : "opacity-70"}>{tabCount[t]}</span>
+                </Link>
+              ))}
+            </nav>
+            {shown.length === 0 ? (
+              <Panel><p className="font-sans text-[13px] text-bk-muted text-center py-6">Nothing here yet.</p></Panel>
+            ) : (
               <div className="flex flex-col gap-3">
-                {current.map((r) => (
+                {shown.map(({ r, outcome }) => (
                   <div key={r.id} className="flex flex-col gap-2">
-                    <RegistrationCard r={r} canReport={reportsOn} />
-                    {needsConsent(r) && consent && (
-                      <ConsentPanel
-                        state={consent.state}
-                        validUntil={consent.validUntil?.toISOString() ?? null}
-                        guardianEmailMasked={consent.guardianEmailMasked}
-                        requestedFor={r.tournament.name}
-                      />
+                    <p className="font-sans font-bold text-[11px] uppercase tracking-[1.4px] text-bk-muted">{OUTCOME_LABEL[outcome]}</p>
+                    <RegistrationCard r={r} canReport={reportsOn} canRate={tab === "completed" && ratingsOn} myStars={myRatings.get(r.tournament.id) ?? null} />
+                    {!isPast(r) && needsConsent(r) && consent && (
+                      <ConsentPanel state={consent.state} validUntil={consent.validUntil?.toISOString() ?? null}
+                        guardianEmailMasked={consent.guardianEmailMasked} requestedFor={r.tournament.name} />
                     )}
                   </div>
                 ))}
               </div>
-            )}
-            {past.length > 0 && (
-              <>
-                <p className="font-sans font-bold text-[11px] uppercase tracking-[1.6px] text-bk-muted mt-8 mb-3">Past tournaments</p>
-                <div className="flex flex-col gap-3">
-                  {past.map((r) => (
-                    <RegistrationCard key={r.id} r={r} canReport={reportsOn} canRate={ratingsOn} myStars={myRatings.get(r.tournament.id) ?? null} />
-                  ))}
-                </div>
-              </>
             )}
           </>
         )}

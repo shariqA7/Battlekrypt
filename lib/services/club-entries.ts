@@ -51,6 +51,7 @@ export const CLUB_ENTRY_ERRORS = {
   },
   full: { status: 409, message: "This tournament is full." },
   already_registered: { status: 409, message: "This team or player is already registered." },
+  rejoin_cooldown: { status: 409, message: "You recently cancelled this session, so you can join again in a little while. Please try again shortly." },
   conditions_not_met: { status: 400, message: "Tick every entry condition first." },
   organizer_paused: { status: 409, message: "This organizer's paid registrations are paused while an admin reviews player reports." },
   payment_proof_required: { status: 400, message: "Proof of payment is required." },
@@ -344,24 +345,14 @@ export async function getClubEntryOptions(userId: string, tournamentId: string) 
     };
   }
 
-  // Any team of the game in any approved club they own or belong to: every club member can enter it.
-  const approvedClubIds = (
-    await prisma.clubProfile.findMany({
-      where: { status: "approved", OR: [{ userId }, { id: { in: memberClubIds } }] },
-      select: { id: true },
-    })
-  ).map((c) => c.id);
-  const teamIds = new Set(
-    (
-      await prisma.clubTeam.findMany({
-        where: { clubId: { in: approvedClubIds }, gameId: tournament.gameId },
-        select: { id: true },
-      })
-    ).map((t) => t.id)
-  );
-
+  // The teams of this game they may enter: every team of an approved club they own, or the team they play on.
+  // (Players of the club's other teams aren't offered it. See resolveTeamActor.)
   const teams = await prisma.clubTeam.findMany({
-    where: { id: { in: [...teamIds] }, gameId: tournament.gameId },
+    where: {
+      gameId: tournament.gameId,
+      club: { status: "approved" },
+      OR: [{ club: { userId } }, { members: { some: { player: { userId } } } }],
+    },
     include: { members: { include: { player: { include: { user: true } } } } },
   });
 

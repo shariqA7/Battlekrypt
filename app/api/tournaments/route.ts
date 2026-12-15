@@ -191,6 +191,7 @@ export async function POST(request: Request) {
     payWindowMinutes: seat.value.payWindowMinutes,
     refundPolicy: seat.value.refundPolicy,
     refundCutoffHours: seat.value.refundCutoffHours,
+    rejoinCooldownHours: seat.value.rejoinCooldownHours,
     teamsPerRoom: roomPlan?.capacity,
     format: body.format,
     entryType: body.entryType,

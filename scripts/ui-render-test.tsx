@@ -79,7 +79,7 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;|&ap
   ok("form: head-to-head game: no rooms option, explained", f2.includes("played one side against another") && !f2.includes("Several rooms") && f2.includes("Max players") && !f2.includes("Refund policy"));
 
   // --- organizer panels
-  const settings = { waitlistEnabled: true, payWindowMinutes: 45, refundPolicy: "no_refund" as const, refundCutoffHours: 24 };
+  const settings = { waitlistEnabled: true, payWindowMinutes: 45, refundPolicy: "no_refund" as const, refundCutoffHours: 24, rejoinCooldownHours: 2 };
   const rp = text(renderToString(<RoomsPanel tournamentId="t" seats={seatsOpen} settings={settings} paid refundLocked editable game={pubg} tournamentStart={iso(0)} />));
   ok("rooms panel: totals and waiting", rp.includes("4 / 6 seats taken") && rp.includes("3 waiting") && rp.includes("across 3 rooms"));
   ok("rooms panel: refund policy locked once teams entered", rp.includes("can no longer change"));
