@@ -74,10 +74,10 @@ export function clubError(result: { error: ClubErrorCode; message?: string }) {
 import { CLUB_ENTRY_ERRORS, type ClubEntryErrorCode } from "@/lib/services/club-entries";
 import { banGuard } from "@/lib/services/bans";
 
-export function clubEntryError(result: { error: ClubEntryErrorCode; message?: string }) {
+export function clubEntryError(result: { error: ClubEntryErrorCode; message?: string; until?: Date }) {
   const def = CLUB_ENTRY_ERRORS[result.error];
   return NextResponse.json(
-    { error: { code: result.error, message: result.message ?? def.message } },
+    { error: { code: result.error, message: result.message ?? def.message, ...(result.until ? { until: result.until.toISOString() } : {}) } },
     { status: def.status }
   );
 }

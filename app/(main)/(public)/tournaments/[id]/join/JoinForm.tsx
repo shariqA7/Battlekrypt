@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import FileUpload from "@/components/ui/FileUpload";
 import SeatsPicker from "@/components/tournaments/SeatsPicker";
 import RefundPolicyNote from "@/components/tournaments/RefundPolicyNote";
 import { toast } from "@/lib/toast";
+import { joinErrorText, formatRejoinAt } from "@/lib/rejoin-time";
 import { joinOutcomeMessage, type PublicSeats } from "@/lib/seat-view";
 import type { RefundPolicyKey } from "@/lib/seat-settings";
 
@@ -30,6 +31,7 @@ export default function JoinForm({
   startAt,
   seats,
   refund,
+  rejoinAt,
 }: {
   tournamentId: string;
   tournament: TournamentForJoin;
@@ -37,8 +39,14 @@ export default function JoinForm({
   startAt: string | null;
   seats: PublicSeats | null;
   refund: { policy: RefundPolicyKey; cutoffHours: number; payWindowMinutes: number };
+  /** When this player may join again after cancelling this session, if they have to wait. */
+  rejoinAt?: string | null;
 }) {
   const router = useRouter();
+  // Re-checked every 20 seconds, so the form unlocks by itself when the wait ends.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { if (!rejoinAt) return; const id = setInterval(() => setNow(Date.now()), 20_000); return () => clearInterval(id); }, [rejoinAt]);
+  const waiting = !!rejoinAt && new Date(rejoinAt).getTime() > now;
   const [paymentProofUrl, setPaymentProofUrl] = useState("");
   const [paymentReference, setPaymentReference] = useState("");
   const [teamName, setTeamName] = useState("");
@@ -98,7 +106,7 @@ export default function JoinForm({
           setSeatOpened(true);
           setError("A seat just opened up. Add your payment below to take it.");
         } else {
-          setError(body?.error?.message ?? "Couldn't save your entry. Try again.");
+          setError(joinErrorText(body?.error, "Couldn't save your entry. Try again."));
         }
         setSubmitting(false);
         return;
@@ -252,9 +260,14 @@ export default function JoinForm({
 
       {error && <p className="text-bk-live text-[12px] font-sans mt-4" role="alert">{error}</p>}
 
+      {waiting && rejoinAt && (
+        <p className="font-sans text-[13px] text-bk-gold-light mt-4" role="status">
+          You recently cancelled this session. You can join again {formatRejoinAt(rejoinAt, new Date(now))}.
+        </p>
+      )}
       <button
         type="submit"
-        disabled={submitting}
+        disabled={submitting || waiting}
         className="w-full bg-bk-primary text-bk-on-primary font-sans font-bold text-[12px] tracking-[0.8px] uppercase py-3 mt-6 disabled:opacity-50"
       >
         {submitting ? "Submitting..." : queueing ? "Join the waiting list" : "Submit registration"}

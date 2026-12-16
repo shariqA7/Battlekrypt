@@ -93,7 +93,7 @@ export async function POST(
   if (result.error) {
     const mapped = errorMap[result.error];
     return NextResponse.json(
-      { error: { code: result.error, message: "message" in result && result.message ? result.message : mapped.message } },
+      { error: { code: result.error, message: "message" in result && result.message ? result.message : mapped.message, ...("until" in result && result.until ? { until: result.until.toISOString() } : {}) } },
       { status: mapped.status }
     );
   }
