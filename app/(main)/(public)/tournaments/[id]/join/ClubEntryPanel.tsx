@@ -10,6 +10,7 @@ import FileUpload from "@/components/ui/FileUpload";
 import SeatsPicker from "@/components/tournaments/SeatsPicker";
 import RefundPolicyNote from "@/components/tournaments/RefundPolicyNote";
 import { toast } from "@/lib/toast";
+import { joinErrorText } from "@/lib/rejoin-time";
 import { joinOutcomeMessage, type PublicSeats } from "@/lib/seat-view";
 import type { RefundPolicyKey } from "@/lib/seat-settings";
 
@@ -159,7 +160,7 @@ export default function ClubEntryPanel({
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (!seatJustOpened(json?.error?.code)) setError(json?.error?.message ?? "Something went wrong.");
+      if (!seatJustOpened(json?.error?.code)) setError(joinErrorText(json?.error, "Something went wrong."));
       setBusy(false);
       return;
     }
@@ -180,7 +181,7 @@ export default function ClubEntryPanel({
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (!seatJustOpened(json?.error?.code)) setError(json?.error?.message ?? "Something went wrong.");
+      if (!seatJustOpened(json?.error?.code)) setError(joinErrorText(json?.error, "Something went wrong."));
       setBusy(false);
       return;
     }

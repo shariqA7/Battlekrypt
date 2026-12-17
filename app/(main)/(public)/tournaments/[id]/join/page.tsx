@@ -1,3 +1,4 @@
+import { checkRejoin } from "@/lib/services/rejoin";
 import { getTournamentById } from "@/lib/services/tournaments";
 import { formatMoney } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
@@ -56,6 +57,11 @@ export default async function JoinTournamentPage({
     const me = await prisma.playerProfile.findUnique({ where: { userId: user.id }, select: { id: true, birthDate: true } });
     if (me && consentNeeded(full, me.birthDate, true)) consent = await getConsentStateForPlayer(me.id);
   }
+
+  // A player who just cancelled this session (at no cost) waits a short while before joining again.
+  const meForWait = await prisma.playerProfile.findUnique({ where: { userId: user.id }, select: { id: true } });
+  const wait = meForWait ? await checkRejoin(full, [meForWait.id]) : null;
+  const rejoinAt = wait ? wait.until.toISOString() : null;
 
   // Duo / squad games are entered through a club team, never by one person.
   const teamStatus = await getTeamEntryStatus(user.id, full.id);
@@ -162,7 +168,7 @@ export default async function JoinTournamentPage({
                 be attached to your entry. The organizer can see it; nobody else can.
               </p>
             )}
-            <JoinForm tournamentId={tournament.id} tournament={tournament} slug={tournament.slug} startAt={startIso} seats={seats} refund={refund} />
+            <JoinForm tournamentId={tournament.id} tournament={tournament} slug={tournament.slug} startAt={startIso} seats={seats} refund={refund} rejoinAt={rejoinAt} />
           </>
         )}
           </>

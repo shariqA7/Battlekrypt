@@ -5,6 +5,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { ensureUserRecord } from "@/lib/ensure-user";
+import { orgNameTakenMessage } from "@/lib/services/similar-names";
 import { createApplicationFromMetadata, isOrgNameAvailable } from "@/lib/services/org-applications";
 import { validateOrgApplication } from "@/lib/validation/org-application";
 import { allOk, coerceOrgAccount, orgAccountChecks, TERMS_VERSION } from "@/lib/validation/auth";
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
   // application that can't be accepted.
   if (!(await isOrgNameAvailable(parsed.data.orgName))) {
     return NextResponse.json(
-      { ok: false, checks, fieldErrors: { orgName: "That organization name is already taken." } },
+      { ok: false, checks, fieldErrors: { orgName: await orgNameTakenMessage(parsed.data.orgName) } },
       { status: 409 }
     );
   }

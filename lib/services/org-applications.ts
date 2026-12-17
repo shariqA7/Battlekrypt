@@ -1,3 +1,4 @@
+import { findSimilarName, orgNameTakenMessage } from "@/lib/services/similar-names";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { createInvoiceForApprovedApplication } from "@/lib/services/invoices";
@@ -48,6 +49,8 @@ export async function isOrgNameAvailable(
     if (!ownClub) return false;
     if (!plan || !(await planCodeAllowsSameNameClub(plan))) return false;
   }
+  // Not an exact match, but too close to someone else's name.
+  if (await findSimilarName(name, excludeUserId)) return false;
   return true;
 }
 
@@ -78,7 +81,7 @@ export async function createApplication(
     return { error: "invalid", errors: { plan: "Choose one of the available plans." } };
   }
   if (!(await isOrgNameAvailable(input.orgName, userId, input.plan))) {
-    return { error: "name_taken", errors: { orgName: "That organization name is already taken." } };
+    return { error: "name_taken", errors: { orgName: await orgNameTakenMessage(input.orgName, userId) } };
   }
 
   try {
@@ -113,7 +116,7 @@ export async function resubmitApplication(
     return { error: "invalid", errors: { plan: "Choose one of the available plans." } };
   }
   if (!(await isOrgNameAvailable(input.orgName, userId, input.plan))) {
-    return { error: "name_taken", errors: { orgName: "That organization name is already taken." } };
+    return { error: "name_taken", errors: { orgName: await orgNameTakenMessage(input.orgName, userId) } };
   }
 
   try {

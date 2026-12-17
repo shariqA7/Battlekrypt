@@ -47,7 +47,7 @@ export async function POST(
     );
   }
   if ("error" in result) {
-    return clubEntryError(result as { error: ClubEntryErrorCode; message?: string });
+    return clubEntryError(result as { error: ClubEntryErrorCode; message?: string; until?: Date });
   }
   return NextResponse.json({ ...result.data, entry: await getEntryPlacement(result.data.id) }, { status: 201 });
 }
