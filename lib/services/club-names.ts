@@ -5,6 +5,7 @@
 import { prisma } from "@/lib/prisma";
 import { orgNameKey } from "@/lib/org-name";
 import { resolvePlan } from "@/lib/plans";
+import { findSimilarName, similarNameMessage } from "@/lib/services/similar-names";
 
 // Paid organization plans let an organization also run a club with its own
 // name. Read from the plan's limits (admin-editable) and respects expiry:
@@ -23,7 +24,7 @@ export type NameCheck =
   | { ok: true }
   | {
       ok: false;
-      reason: "taken_club" | "taken_org" | "reserved" | "needs_paid_plan";
+      reason: "taken_club" | "taken_org" | "reserved" | "needs_paid_plan" | "similar";
       message: string;
       // True when the holder is a club the person could file a claim against.
       canClaim: boolean;
@@ -125,6 +126,10 @@ export async function checkClubName(name: string, userId: string): Promise<NameC
       canClaim: false,
     };
   }
+
+  // Not an exact match, but too close to someone else's name (Falcons / Falcon, Fa1con, Team Falcon / Falcon Team).
+  const similar = await findSimilarName(name, userId);
+  if (similar) return { ok: false, reason: "similar", message: similarNameMessage(similar), canClaim: false };
 
   return { ok: true };
 }
