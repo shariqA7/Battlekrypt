@@ -32,7 +32,7 @@ export async function GET(
   });
   if (!playerProfile) {
     return NextResponse.json(
-      { error: { code: "not_registered", message: "You're not registered for this tournament." } },
+      { error: { code: "not_registered", message: "You're not registered for this event." } },
       { status: 403 }
     );
   }
@@ -47,7 +47,7 @@ export async function GET(
   }
   if (result.error === "not_registered") {
     return NextResponse.json(
-      { error: { code: "not_registered", message: "You're not approved for this tournament." } },
+      { error: { code: "not_registered", message: "You're not approved for this event." } },
       { status: 403 }
     );
   }

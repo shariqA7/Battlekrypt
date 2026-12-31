@@ -68,7 +68,7 @@ export async function POST(
       {
         error: {
           code: "not_joined",
-          message: "Only players who joined this tournament can rate it.",
+          message: "Only players who joined this event can rate it.",
         },
       },
       { status: 403 }

@@ -92,7 +92,7 @@ export default function AdminDashboard({
         <StatCard loading={shimmer} index={5} icon="organizations" tone="teal" label="New organizations" value={s.organizers.current} current={s.organizers.current} previous={s.organizers.previous} hint={`${n(t.organizers)} total · ${t.pendingApps} pending`} />
         <StatCard loading={shimmer} index={6} icon="clubs" tone="amber" label="New clubs" value={s.clubs.current} current={s.clubs.current} previous={s.clubs.previous} hint={`${t.clubsActive} active · ${t.clubsPaid} paid`} />
         <StatCard loading={shimmer} index={7} icon="teams" label="New teams" value={s.teams.current} current={s.teams.current} previous={s.teams.previous} hint={`${n(t.teams)} total`} />
-        <StatCard loading={shimmer} index={8} icon="tournaments" tone="teal" label="Tournaments created" value={s.tournaments.current} current={s.tournaments.current} previous={s.tournaments.previous} hint={`${t.liveTournaments} in progress now`} />
+        <StatCard loading={shimmer} index={8} icon="tournaments" tone="teal" label="Events created" value={s.tournaments.current} current={s.tournaments.current} previous={s.tournaments.previous} hint={`${t.liveTournaments} in progress now`} />
         <StatCard loading={shimmer} index={9} icon="registrations" tone="amber" label="Registrations" value={s.registrations.current} current={s.registrations.current} previous={s.registrations.previous} hint={`${n(t.registrations)} total`} />
         <StatCard loading={shimmer} index={10} icon="bans" tone="live" label="Bans issued" value={s.bans.current} current={s.bans.current} previous={s.bans.previous} hint={`${t.activeBans} active now`} />
         {data.revenueText !== null && (

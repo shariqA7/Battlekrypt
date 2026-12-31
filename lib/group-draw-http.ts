@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import type { DrawError } from "@/lib/services/group-draw";
 
 const MESSAGES: Record<DrawError, [number, string]> = {
-  not_found: [404, "Tournament not found."],
-  closed: [409, "This tournament is finished or cancelled."],
+  not_found: [404, "Event not found."],
+  closed: [409, "This event is finished or cancelled."],
   already_published: [409, "The groups are already announced."],
   not_published: [409, "The groups aren't announced."],
   no_entries: [409, "No approved entries to draw yet."],

@@ -16,7 +16,7 @@ const MESSAGES: Record<string, { status: number; message: string }> = {
   not_started: { status: 409, message: "This giveaway hasn't started yet." },
   host: { status: 403, message: "You can't enter a giveaway you run or help run, and admins can't enter." },
   not_verified: { status: 403, message: "This giveaway is for verified members. Get a paid plan to enter, then try again." },
-  tournament_required: { status: 403, message: "Only players who took part in the linked tournament can enter this giveaway." },
+  tournament_required: { status: 403, message: "Only players who took part in the linked event can enter this giveaway." },
   age_restricted: { status: 403, message: "Cash prizes are for players 18 and over. Add your age to your profile first." },
   already_entered: { status: 409, message: "You've already entered this giveaway." },
   not_drawn: { status: 409, message: "The winners haven't been drawn yet." },

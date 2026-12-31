@@ -30,7 +30,7 @@ export default function WithdrawButton({ token, childName }: { token: string; ch
     return (
       <p className="font-sans text-[13px] text-bk-teal">
         Permission withdrawn. {done.cancelled > 0 ? `${done.cancelled} upcoming ${done.cancelled === 1 ? "entry was" : "entries were"} cancelled. ` : ""}
-        {done.flagged > 0 ? `${done.flagged} running ${done.flagged === 1 ? "tournament was" : "tournaments were"} flagged to the organizer. ` : ""}
+        {done.flagged > 0 ? `${done.flagged} running ${done.flagged === 1 ? "event was" : "events were"} flagged to the organizer. ` : ""}
         We emailed you a confirmation. You can close this page.
       </p>
     );

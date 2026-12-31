@@ -19,7 +19,7 @@ export async function currenciesNotEnabled(codes: (string | undefined)[]): Promi
   if (wanted.length === 0) return null;
   const enabled = new Set<string>(await getEnabledCurrencies());
   const bad = wanted.find((c) => !enabled.has(c));
-  return bad ? `${bad} isn't available for tournaments right now.` : null;
+  return bad ? `${bad} isn't available for events right now.` : null;
 }
 
 export async function listCurrencySettings() {

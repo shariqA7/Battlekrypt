@@ -118,7 +118,7 @@ export default function SignupForm({ twitchEnabled }: { twitchEnabled: boolean }
           <p className="font-sans text-[14px] text-bk-body mb-6">Open the email on any device and press the button to log in. If it isn&apos;t there, check your spam folder.</p>
           {isMinor && (
             <p className="font-sans text-[12px] text-bk-muted mb-6">
-              We&apos;ll also ask your parent or guardian for permission, so you can enter tournaments.
+              We&apos;ll also ask your parent or guardian for permission, so you can enter events.
             </p>
           )}
           <Link href="/?confirm_email=1" className={buttonClass("primary", "lg", "w-full rounded-xl")}>
@@ -149,7 +149,7 @@ export default function SignupForm({ twitchEnabled }: { twitchEnabled: boolean }
     <div className="w-full max-w-[460px]">
       <AuthStageRail step={1} labels={STAGES} />
       <h1 className="font-sans font-extrabold text-[32px] leading-[1.15] text-bk-heading mb-2 text-center">Create your account</h1>
-      <p className="font-sans text-[14px] text-bk-body mb-6 text-center">Sign up to join tournaments and start playing.</p>
+      <p className="font-sans text-[14px] text-bk-body mb-6 text-center">Sign up to join events and start playing.</p>
 
       <div className="rounded-2xl border border-bk-border bg-bk-bg p-6 sm:p-7" style={{ boxShadow: "0 0 60px rgba(244,200,66,0.07)" }}>
         <ResultPanel checks={checks} successMessage="Account created" />

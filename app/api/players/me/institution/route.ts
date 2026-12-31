@@ -82,7 +82,7 @@ export async function POST(request: Request) {
             error: {
               code: "has_active_entries",
               message:
-                "You can't change your institute while you're registered in a tournament or challenge. Wait until it ends, or withdraw first.",
+                "You can't change your institute while you're registered in an event or challenge. Wait until it ends, or withdraw first.",
               tournaments: "tournaments" in result ? result.tournaments : undefined,
               challenges: "challenges" in result ? result.challenges : undefined,
             },

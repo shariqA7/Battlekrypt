@@ -11,7 +11,7 @@ const MESSAGES: Record<string, [number, string]> = {
   forbidden: [403, "You can't act on this entry."],
   already_disqualified: [409, "This entry is already disqualified."],
   not_active: [409, "Only pending or approved entries can be reported."],
-  closed: [409, "This tournament was cancelled."],
+  closed: [409, "This event was cancelled."],
   already_reported: [409, "A no-show is already recorded for this entry. Revoke it first to change it."],
   only_organizer_chooses: [403, "The organizer decides the penalty for a no-show."],
   points_required: [400, "Enter how many points to deduct."],

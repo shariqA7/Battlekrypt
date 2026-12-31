@@ -43,7 +43,7 @@ export default async function AdminDashboardPage({
           <Gated staff={staff} index={1} href="/admin/approvals/identity" icon="idPhotos" label="Identity checks" count={attention.items.identity} />
           <Gated staff={staff} index={2} href="/admin/approvals/organizations" icon="organizations" label="Organizer applications" count={attention.items.organizers} />
           <Gated staff={staff} index={3} href="/admin/approvals/clubs" icon="clubs" label="Club upgrades & name claims" count={attention.items.clubs} />
-          <Gated staff={staff} index={4} href="/admin/approvals/tournaments" icon="tournaments" label="Tournament reviews" count={attention.items.tournamentReviews} />
+          <Gated staff={staff} index={4} href="/admin/approvals/tournaments" icon="tournaments" label="Event reviews" count={attention.items.tournamentReviews} />
           <Gated staff={staff} index={5} href="/admin/approvals/games" icon="games" label="Game requests" count={attention.items.games} />
           <Gated staff={staff} index={6} href="/admin/approvals/challenges" icon="review" label="Challenge review" count={attention.items.challengeReview} />
           <Gated staff={staff} index={15} href="/admin/approvals/payment-disputes" icon="disputes" label="Payment disputes" count={attention.items.paymentDisputes} />
@@ -51,7 +51,7 @@ export default async function AdminDashboardPage({
           <Gated staff={staff} index={8} href="/admin/approvals/reports" icon="reports" label="Reports & flags" count={attention.items.challengeIntegrity} />
           <Gated staff={staff} index={9} href="/admin/approvals/consent" icon="consent" label="Parental-consent cases" count={attention.items.consent} />
           <Gated staff={staff} index={10} href="/admin/institutions" icon="institutions" label="Institutions to verify" count={attention.items.institutions} />
-          <Gated staff={staff} index={11} href="/admin/change-requests" icon="changeRequests" label="Tournament change requests" count={attention.items.changeRequests} />
+          <Gated staff={staff} index={11} href="/admin/change-requests" icon="changeRequests" label="Event change requests" count={attention.items.changeRequests} />
           <Gated staff={staff} index={13} href="/admin/reports" icon="reports" label="Player reports" count={attention.items.playerReports} />
           <Gated staff={staff} index={14} href="/admin/invoices?filter=proof_submitted" icon="payments" label="Invoice payments to check" count={attention.items.invoices} />
           <Gated staff={staff} index={15} href="/admin/donations" icon="donations" label="Donations to review" count={attention.items.donations} />

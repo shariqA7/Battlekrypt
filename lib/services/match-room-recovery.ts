@@ -87,7 +87,7 @@ export async function reissueMatchRoom(organizerId: string, actorUserId: string 
   await tellPlayers(room, {
     type: "room_rescheduled",
     title: `${roomName(room)} was rescheduled`,
-    body: `${room.tournament.name}: the organizer started this room again. Reason: ${d.reason}. Open the tournament page for the new time.`,
+    body: `${room.tournament.name}: the organizer started this room again. Reason: ${d.reason}. Open the event page for the new time.`,
   });
   return { room: roomViewFor(updated, now) };
 }

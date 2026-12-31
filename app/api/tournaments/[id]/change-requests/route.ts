@@ -25,8 +25,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   });
   if ("error" in result) {
     const map: Record<string, { status: number; message: string }> = {
-      not_found: { status: 404, message: "Tournament not found." },
-      forbidden: { status: 403, message: "You don't own this tournament." },
+      not_found: { status: 404, message: "Event not found." },
+      forbidden: { status: 403, message: "You don't own this event." },
       already_pending: { status: 409, message: "You already have a pending request of this kind." },
     };
     const m = map[result.error ?? ""] ?? { status: 400, message: "message" in result && result.message ? result.message : "Invalid request." };

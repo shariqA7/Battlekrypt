@@ -17,7 +17,7 @@ import {
 const MESSAGES: Record<string, [number, string]> = {
   not_found: [404, "Not found."],
   forbidden: [403, "Only the host can manage institutes."],
-  not_institution_tournament: [409, "Only institution-only tournaments can have co-hosts or guest institutes."],
+  not_institution_tournament: [409, "Only institution-only events can have co-hosts or guest institutes."],
   host_not_verified: [409, "Your institute must be verified by an admin first."],
   is_host: [409, "That's your own institute."],
   institution_not_found: [404, "That institute isn't available."],

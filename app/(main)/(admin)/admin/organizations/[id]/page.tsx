@@ -55,7 +55,7 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
   if (o.trust.paused) alerts.push(`New paid events are paused after player reports${o.trust.paused.reason ? `: ${o.trust.paused.reason}` : ""}.`);
   for (const h of o.trust.holds) alerts.push(`Payout hold on “${h.name}”: ${h.reason}`);
   if (o.plan.state === "expired") alerts.push("The paid plan has expired, so the organization is on Free limits.");
-  if (isInst && o.institute && !o.institute.verified) alerts.push("This institute is not verified yet, so it can't host institution-only tournaments.");
+  if (isInst && o.institute && !o.institute.verified) alerts.push("This institute is not verified yet, so it can't host institution-only events.");
 
   return (
     <div className="space-y-6">
@@ -113,7 +113,7 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
 
       {/* Numbers */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat label="Tournaments hosted" value={o.tournaments.total} hint={`${o.tournaments.paid} paid-entry`} />
+        <Stat label="Events hosted" value={o.tournaments.total} hint={`${o.tournaments.paid} paid-entry`} />
         <Stat label="Players reached" value={o.players.unique} hint={`${o.players.registrations} registrations`} />
         <Stat label="Entry fees collected" value={money(o.money.earned)} hint="paid registrations" />
         <Stat label="Prize pool announced" value={money(o.money.prizePool)} hint={`Sent to winners: ${money(o.money.prizeSent)}`} />
@@ -280,20 +280,20 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
         </Panel>
 
         <Panel title="Growth (last 6 months)">
-          <p className="font-sans text-[12px] text-bk-muted mb-1">Tournaments created</p>
+          <p className="font-sans text-[12px] text-bk-muted mb-1">Events created</p>
           <ColumnChart data={o.growth.map((g) => ({ label: g.month, value: g.tournaments }))} height={90} />
           <p className="font-sans text-[12px] text-bk-muted mt-4 mb-1">Registrations received</p>
           <ColumnChart data={o.growth.map((g) => ({ label: g.month, value: g.registrations }))} height={90} />
-          <p className="font-sans font-bold text-[13px] text-bk-heading mt-5 mb-2">Tournaments by status</p>
+          <p className="font-sans font-bold text-[13px] text-bk-heading mt-5 mb-2">Events by status</p>
           <div className="flex flex-wrap gap-2">
             {Object.entries(o.tournaments.byStatus).length === 0 ? <span className="font-sans text-[12px] text-bk-muted">None yet.</span> : Object.entries(o.tournaments.byStatus).map(([s, n]) => <Chip key={s}>{label(s)} · {n}</Chip>)}
           </div>
         </Panel>
       </div>
 
-      <Panel title="Recent tournaments">
+      <Panel title="Recent events">
         {o.tournaments.recent.length === 0 ? (
-          <p className="font-sans text-[12px] text-bk-muted">No tournaments yet.</p>
+          <p className="font-sans text-[12px] text-bk-muted">No events yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full font-sans text-[12px]">

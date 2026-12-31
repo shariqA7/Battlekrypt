@@ -154,7 +154,7 @@ export default function EditForm({ tournament, flags, roomCount = 0 }: { tournam
 
   return (
     <form onSubmit={handleSubmit}>
-      <label className={labelClass}>Tournament name</label>
+      <label className={labelClass}>Event name</label>
       <input required value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
 
       <label className={labelClass}>Description</label>
@@ -179,8 +179,8 @@ export default function EditForm({ tournament, flags, roomCount = 0 }: { tournam
         />
         {roomCount > 0 && (
           <p className="font-sans text-[11px] text-bk-muted mt-1">
-            This tournament has {roomCount} {roomCount === 1 ? "room" : "rooms"}, so its seats are the rooms&apos; seats. Change them under
-            &quot;Rooms &amp; seats&quot; on the tournament page. The waiting list and refund policy are there too.
+            This event has {roomCount} {roomCount === 1 ? "room" : "rooms"}, so its seats are the rooms&apos; seats. Change them under
+            &quot;Rooms &amp; seats&quot; on the event page. The waiting list and refund policy are there too.
           </p>
         )}
       </div>

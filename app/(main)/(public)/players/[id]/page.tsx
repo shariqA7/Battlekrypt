@@ -27,7 +27,7 @@ export default async function PlayerProfilePage({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Stat gold value={player._count.registrations} label="Tournaments joined" />
+        <Stat gold value={player._count.registrations} label="Events joined" />
       </div>
     </main>
   );

@@ -18,7 +18,7 @@ export const TEMPLATE_ERRORS = {
   validation_error: { status: 400, message: "Invalid template." },
   not_found: { status: 404, message: "Template not found." },
   forbidden: { status: 403, message: "This isn't your template." },
-  source_forbidden: { status: 403, message: "You don't own this tournament." },
+  source_forbidden: { status: 403, message: "You don't own this event." },
   plan_limit: { status: 403, message: "Your plan's template limit has been reached." },
 } as const;
 

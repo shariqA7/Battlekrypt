@@ -39,7 +39,7 @@ export default function CountryPicker({
         ))}
       </select>
       <p className="font-sans text-[11px] text-bk-muted mt-1">
-        Players can filter tournaments by country and region. Worldwide events show up for everyone.
+        Players can filter events by country and region. Worldwide events show up for everyone.
       </p>
     </div>
   );

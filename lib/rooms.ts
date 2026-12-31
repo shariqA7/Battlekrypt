@@ -139,7 +139,7 @@ export const MAX_ROOM_CAPACITY = 1000;
 
 export function roomPlanError(p: RoomPlan): string | null {
   if (!Number.isInteger(p.count) || p.count < 1) return "Add at least one room.";
-  if (p.count > MAX_ROOMS_PER_TOURNAMENT) return `A tournament can have at most ${MAX_ROOMS_PER_TOURNAMENT} rooms.`;
+  if (p.count > MAX_ROOMS_PER_TOURNAMENT) return `An event can have at most ${MAX_ROOMS_PER_TOURNAMENT} rooms.`;
   if (!Number.isInteger(p.capacity) || p.capacity < 1) return "A room needs at least one seat.";
   if (p.capacity > MAX_ROOM_CAPACITY) return `A room can have at most ${MAX_ROOM_CAPACITY} seats.`;
   if (!Number.isInteger(p.everyMinutes) || p.everyMinutes < 0 || p.everyMinutes > 24 * 60) return "The gap between rooms must be 0 to 1440 minutes.";

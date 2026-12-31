@@ -191,7 +191,7 @@ export default function GameForm({
             <input id="g-score-places" className={input} value={scorePlaces} onChange={(e) => setScorePlaces(e.target.value)} placeholder="10, 6, 5, 4, 3, 2, 1, 1" />
             <p className="font-sans text-[11px] text-bk-muted mt-1">
               Points for 1st, 2nd, 3rd... place in a match, separated by commas. Places past the end score 0. Used for the results tables of
-              battle-royale style games. Organizers start from this and can change it for their own tournament. Leave empty if the game has none.
+              battle-royale style games. Organizers start from this and can change it for their own event. Leave empty if the game has none.
             </p>
           </div>
           <div className="max-w-[160px]">
@@ -264,7 +264,7 @@ export default function GameForm({
             <input type="checkbox" className="mt-1" checked={isApproved} onChange={(e) => setApproved(e.target.checked)} />
             <span>
               <span className="font-sans text-[13px] text-bk-heading font-bold">Visible to players <span className={`font-normal text-[11px] uppercase tracking-[0.8px] ${isApproved ? "text-bk-teal" : "text-bk-muted"}`}>{isApproved ? "On" : "Off"}</span></span>
-              <span className="block font-sans text-[12px] text-bk-body">{isApproved ? "Players can find this game and its page, and organizers can pick it." : "Hidden from the Games page and its own page. Existing tournaments keep their game."}</span>
+              <span className="block font-sans text-[12px] text-bk-body">{isApproved ? "Players can find this game and its page, and organizers can pick it." : "Hidden from the Games page and its own page. Existing events keep their game."}</span>
             </span>
           </label>
           <label className="flex items-center gap-3 cursor-pointer">
@@ -297,7 +297,7 @@ export default function GameForm({
             {game.seeded
               ? "This is a built-in game and would come back on the next update. Hide it instead."
               : inUse
-              ? "This game is used by tournaments, challenges, clubs or ratings, so it can't be deleted. Hide it instead."
+              ? "This game is used by events, challenges, clubs or ratings, so it can't be deleted. Hide it instead."
               : "Only super admins can delete a game. This can't be undone."}
           </p>
           <Button variant="danger" size="sm" disabled={busy || game.seeded || inUse} onClick={remove}>Delete game</Button>

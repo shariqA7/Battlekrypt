@@ -25,7 +25,7 @@ async function authedPlayer() {
   if (!player) {
     return {
       response: NextResponse.json(
-        { error: { code: "not_registered", message: "You're not registered for this tournament." } },
+        { error: { code: "not_registered", message: "You're not registered for this event." } },
         { status: 403 }
       ),
     } as const;

@@ -31,7 +31,7 @@ export async function GET(
 
   if (!tournament) {
     return NextResponse.json(
-      { error: { code: "not_found", message: "Tournament not found." } },
+      { error: { code: "not_found", message: "Event not found." } },
       { status: 404 }
     );
   }
@@ -135,13 +135,13 @@ export async function PATCH(
 
   if (result.error === "not_found") {
     return NextResponse.json(
-      { error: { code: "not_found", message: "Tournament not found." } },
+      { error: { code: "not_found", message: "Event not found." } },
       { status: 404 }
     );
   }
   if (result.error === "forbidden") {
     return NextResponse.json(
-      { error: { code: "forbidden", message: "You don't own this tournament." } },
+      { error: { code: "forbidden", message: "You don't own this event." } },
       { status: 403 }
     );
   }
@@ -164,7 +164,7 @@ export async function PATCH(
     return NextResponse.json({ error: { code: "refund_locked", message: "Teams have already entered, so the refund policy can no longer change. They agreed to it when they joined." } }, { status: 409 });
   }
   if (result.error === "capacity_by_rooms") {
-    return NextResponse.json({ error: { code: "capacity_by_rooms", message: "This tournament has rooms, so its seats are the rooms' seats. Change a room's seats instead." } }, { status: 409 });
+    return NextResponse.json({ error: { code: "capacity_by_rooms", message: "This event has rooms, so its seats are the rooms' seats. Change a room's seats instead." } }, { status: 409 });
   }
   if (result.error === "payout_hold" || result.error === "starter_limit" || result.error === "reports_pause") {
     return NextResponse.json({ error: { code: result.error, message: result.message } }, { status: 409 });
@@ -173,14 +173,14 @@ export async function PATCH(
     return NextResponse.json({ error: { code: result.error, message: result.message } }, { status: 503 });
   }
   if (result.error === "invalid_fee") {
-    return moneyError("A paid tournament needs an entry fee greater than zero.");
+    return moneyError("A paid event needs an entry fee greater than zero.");
   }
   if (result.error === "invalid_prize_tiers") {
     return moneyError(result.message);
   }
   if (result.error === "pool_locked") {
     return NextResponse.json(
-      { error: { code: "pool_locked", message: "Players have already registered, so the prize pool can't change directly. Ask an admin from the tournament page." } },
+      { error: { code: "pool_locked", message: "Players have already registered, so the prize pool can't change directly. Ask an admin from the event page." } },
       { status: 409 }
     );
   }
@@ -237,7 +237,7 @@ export async function PATCH(
       {
         error: {
           code: "tier_locked",
-          message: "The competitive tier can only be changed while this tournament is still a draft.",
+          message: "The competitive tier can only be changed while this event is still a draft.",
         },
       },
       { status: 409 }

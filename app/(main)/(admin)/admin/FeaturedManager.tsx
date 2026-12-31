@@ -132,9 +132,9 @@ export default function FeaturedManager({
       </section>
 
       <section>
-        <p className="font-sans font-medium text-bk-heading text-sm mb-1">Featured tournaments</p>
+        <p className="font-sans font-medium text-bk-heading text-sm mb-1">Featured events</p>
         <p className="font-sans text-bk-muted text-xs mb-3">
-          Hand-picked upcoming tournaments shown under the carousel (up to 12). They drop off
+          Hand-picked upcoming events shown under the carousel (up to 12). They drop off
           automatically once they start.
         </p>
         <div className="flex flex-col gap-2 mb-3">
@@ -152,7 +152,7 @@ export default function FeaturedManager({
         </div>
         <div className="flex gap-2">
           <select className={input} value={pick} onChange={(e) => setPick(e.target.value)}>
-            <option value="">Choose an upcoming tournament…</option>
+            <option value="">Choose an upcoming event…</option>
             {featurable.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
           <button type="button" disabled={busy || !pick} className={btn}

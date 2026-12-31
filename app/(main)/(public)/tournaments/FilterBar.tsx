@@ -28,5 +28,5 @@ export default function TournamentFilters() {
     { key: "mode", label: "Mode", options: opts([["solo", "Solo"], ["duo", "Duo"], ["squad", "Squad"]]) },
   ];
 
-  return <FilterBar filters={filters} searchPlaceholder="Search tournaments..." />;
+  return <FilterBar filters={filters} searchPlaceholder="Search events..." />;
 }

@@ -22,13 +22,13 @@ export async function requirePlayerForRooms() {
   if (banned) return { response: banned };
 
   const playerProfile = await prisma.playerProfile.findUnique({ where: { userId: user.id } });
-  if (!playerProfile) return { response: jsonError("not_registered", "You're not registered for this tournament.", 403) };
+  if (!playerProfile) return { response: jsonError("not_registered", "You're not registered for this event.", 403) };
   return { playerProfile };
 }
 
 const ACCESS_MESSAGES: Record<string, [number, string]> = {
   not_found: [404, "Room not found."],
-  not_registered: [403, "You're not approved for this tournament."],
+  not_registered: [403, "You're not approved for this event."],
   consent_required: [403, "Parental consent is required."],
   lan_no_room: [409, "This is a LAN event: check in at the venue instead of using a room."],
   not_advanced: [403, "Only entries that advanced to this stage can see its rooms."],

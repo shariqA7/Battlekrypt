@@ -211,7 +211,7 @@ export default function ClubEntryPanel({
         <div key={t.id} className="border-t border-bk-border pt-3 mt-3 first:border-0 first:pt-0 first:mt-0">
           <p className="font-sans text-bk-heading text-sm mb-2">{t.name}</p>
           {t.entry?.waitlisted && (
-            <p className="font-sans text-[12px] text-bk-gold-light mb-2">On the waiting list. See the tournament page for your place in line.</p>
+            <p className="font-sans text-[12px] text-bk-gold-light mb-2">On the waiting list. See the event page for your place in line.</p>
           )}
           {t.members.length === 0 ? (
             <p className="font-sans text-[13px] text-bk-gold-light mb-2" role="status">

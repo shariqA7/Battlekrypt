@@ -56,20 +56,20 @@ export async function POST(
   );
 
   const errorMap: Record<string, { status: number; message: string }> = {
-    not_found: { status: 404, message: "Tournament not found." },
-    forbidden: { status: 403, message: "You don't own this tournament." },
+    not_found: { status: 404, message: "Event not found." },
+    forbidden: { status: 403, message: "You don't own this event." },
     player_not_found: { status: 404, message: "No player found with that email." },
     already_registered: { status: 409, message: "This player is already registered." },
     consent_required: { status: 403, message: "A parent or guardian needs to approve this account before it can join." },
     guardian_payout_required: { status: 403, message: "A parent or guardian needs to add where prizes are paid first." },
-    age_restricted: { status: 403, message: "This tournament has a minimum age you don't meet." },
+    age_restricted: { status: 403, message: "This event has a minimum age you don't meet." },
     birth_date_required: { status: 403, message: "Add your date of birth in Profile settings first." },
-    tier_gate: { status: 403, message: "Doesn't meet this tournament's competitive tier requirement." },
-    institution_required: { status: 403, message: "This tournament is for verified students only." },
+    tier_gate: { status: 403, message: "Doesn't meet this event's competitive tier requirement." },
+    institution_required: { status: 403, message: "This event is for verified students only." },
     institution_id_required: { status: 400, message: "This player has no student ID on their profile." },
     institution_id_expired: { status: 400, message: "This player's student ID has expired." },
     institution_mixed_team: { status: 400, message: "All players in a team must belong to the same institute." },
-    institution_quota_full: { status: 409, message: "Your institute has no entries left in this tournament." },
+    institution_quota_full: { status: 409, message: "Your institute has no entries left in this event." },
   };
 
   if (result.error) {

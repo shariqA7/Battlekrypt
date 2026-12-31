@@ -524,7 +524,7 @@ export default function AddOrganizationSheet({ plans, starter }: { plans: PlanCa
                     {isInst && (
                       <label className="flex items-start gap-2 font-sans text-[12px] text-bk-body mt-3 cursor-pointer">
                         <input type="checkbox" checked={instVerified} onChange={(e) => setInstVerified(e.target.checked)} className="mt-0.5" />
-                        Mark the institute as verified now. Players can then pick it, and it can host institution-only tournaments.
+                        Mark the institute as verified now. Players can then pick it, and it can host institution-only events.
                       </label>
                     )}
                     <p className="font-sans text-[11px] text-bk-muted mt-3">Photos go to a private store. Every time an admin opens one it is logged, and they are deleted automatically after the retention period.</p>
@@ -669,7 +669,7 @@ export default function AddOrganizationSheet({ plans, starter }: { plans: PlanCa
                         <li>Prize pool up to ${starter.maxPrizeUsd}</li>
                         <li>Up to {starter.maxPaidEntrants} paid entrants</li>
                       </ul>
-                      <p>The limits lift on their own after {starter.graduationEvents} prize tournaments where every winner confirmed they were paid, or once the organizer’s identity is verified{kycActive ? " (you are doing that in step 2)" : ""}.</p>
+                      <p>The limits lift on their own after {starter.graduationEvents} prize events where every winner confirmed they were paid, or once the organizer’s identity is verified{kycActive ? " (you are doing that in step 2)" : ""}.</p>
                       <p>Lifting them now skips that wait. It does <strong>not</strong> skip the payout hold: an organizer who hasn’t paid winners still can’t publish new paid events. Every change is written to the admin log.</p>
                     </div>
                   </details>

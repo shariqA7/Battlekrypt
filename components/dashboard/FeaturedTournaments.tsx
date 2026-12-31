@@ -9,7 +9,7 @@ export default async function FeaturedTournaments() {
 
   return (
     <section className="mb-8">
-      <p className="font-sans font-medium text-bk-heading text-sm mb-3">Featured tournaments</p>
+      <p className="font-sans font-medium text-bk-heading text-sm mb-3">Featured events</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((t) => (
           <Link

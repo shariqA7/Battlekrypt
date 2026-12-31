@@ -227,7 +227,7 @@ export default async function TournamentDetailPage({
 
             <section aria-labelledby="stages-h">
               <SectionHeading>
-                <span id="stages-h">Tournament stages</span>
+                <span id="stages-h">Event stages</span>
               </SectionHeading>
               <div className="mt-5">
                 <StageRail nodes={rail} />

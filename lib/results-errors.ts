@@ -3,8 +3,8 @@ import type { ResultsError } from "@/lib/services/match-results";
 
 const MESSAGES: Record<ResultsError, [number, string]> = {
   not_found: [404, "Not found."],
-  forbidden: [403, "Only the organizer of this tournament can do that."],
-  closed: [409, "Results can't be entered for a draft or cancelled tournament."],
+  forbidden: [403, "Only the organizer of this event can do that."],
+  closed: [409, "Results can't be entered for a draft or cancelled event."],
   no_scoring: [409, "This game has no points table yet. Set one under Points system."],
   invalid: [400, "Check the details."],
   not_in_group: [400, "A team in these results isn't an approved entry of this group."],

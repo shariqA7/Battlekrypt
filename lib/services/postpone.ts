@@ -84,7 +84,7 @@ export async function postponeTournament(organizerId: string, actorUserId: strin
   });
   if (!t) return { error: "not_found" };
   if (t.status === "completed" || t.status === "cancelled") return { error: "closed" };
-  if (!t.startAt) return { error: "no_start", message: "This tournament has no start time to postpone." };
+  if (!t.startAt) return { error: "no_start", message: "This event has no start time to postpone." };
 
   const parsed = parsePostponeInput(raw);
   if (!parsed.ok) return { error: "validation_error", message: parsed.message };
@@ -136,7 +136,7 @@ export async function postponeTournament(organizerId: string, actorUserId: strin
       await notifyMany(users, {
         type: "tournament_postponed",
         title: `${ev.name} was postponed`,
-        body: `The organizer moved it to a later time. Reason: ${reason}. Open the tournament page for the new time.`,
+        body: `The organizer moved it to a later time. Reason: ${reason}. Open the event page for the new time.`,
         href: `/tournaments/${ev.slug}`,
       });
     }

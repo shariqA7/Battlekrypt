@@ -14,13 +14,13 @@ export async function POST(
   const tournament = await prisma.tournament.findUnique({ where: { id } });
   if (!tournament) {
     return NextResponse.json(
-      { error: { code: "not_found", message: "Tournament not found." } },
+      { error: { code: "not_found", message: "Event not found." } },
       { status: 404 }
     );
   }
   if (tournament.organizerId !== auth.organizerProfile.id) {
     return NextResponse.json(
-      { error: { code: "forbidden", message: "You don't own this tournament." } },
+      { error: { code: "forbidden", message: "You don't own this event." } },
       { status: 403 }
     );
   }

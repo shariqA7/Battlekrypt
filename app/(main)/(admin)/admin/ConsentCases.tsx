@@ -50,9 +50,9 @@ export default function ConsentCases({ open, decided }: { open: ConsentCaseRow[]
 
   return (
     <section className="mb-10">
-      <h2 className="font-sans font-bold text-bk-heading text-base mb-1">Guardian withdrawals mid-tournament ({open.length})</h2>
+      <h2 className="font-sans font-bold text-bk-heading text-base mb-1">Guardian withdrawals mid-event ({open.length})</h2>
       <p className="font-sans text-[12px] text-bk-muted mb-4">
-        A guardian withdrew permission for a player whose tournament is already running. Results already recorded stay either way. The player can&apos;t join anything new.
+        A guardian withdrew permission for a player whose event is already running. Results already recorded stay either way. The player can&apos;t join anything new.
       </p>
 
       {open.length === 0 ? (

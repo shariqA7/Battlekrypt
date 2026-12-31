@@ -65,7 +65,7 @@ export default async function OrganizerDashboard() {
             {organizerProfile.orgName}
           </SectionHeading>
           <ButtonLink href="/organizer/dashboard/tournaments/new" className="w-full sm:w-auto">
-            + New tournament
+            + New event
           </ButtonLink>
         </div>
 
@@ -157,7 +157,7 @@ export default async function OrganizerDashboard() {
 
         {tournaments.length === 0 ? (
           <Panel>
-            <EmptyState compact icon={EmptyIcons.trophy} title="No tournaments yet" hint="Create your first one and it will be listed here." action={{ label: "+ New tournament", href: "/organizer/dashboard/tournaments/new" }} />
+            <EmptyState compact icon={EmptyIcons.trophy} title="No events yet" hint="Create your first one and it will be listed here." action={{ label: "+ New event", href: "/organizer/dashboard/tournaments/new" }} />
           </Panel>
         ) : (
           <div className="flex flex-col gap-3">

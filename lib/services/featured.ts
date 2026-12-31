@@ -16,12 +16,12 @@ export const FEATURED_ERRORS = {
     status: 409,
     message: "That account's plan doesn't include the dashboard carousel.",
   },
-  already_featured: { status: 409, message: "That tournament is already featured." },
+  already_featured: { status: 409, message: "That event is already featured." },
   tournament_not_featurable: {
     status: 409,
-    message: "Only published, upcoming tournaments can be featured.",
+    message: "Only published, upcoming events can be featured.",
   },
-  too_many: { status: 409, message: "You can feature up to 12 tournaments." },
+  too_many: { status: 409, message: "You can feature up to 12 events." },
 } as const;
 export type FeaturedErrorCode = keyof typeof FEATURED_ERRORS;
 type Fail = { error: FeaturedErrorCode; message?: string };

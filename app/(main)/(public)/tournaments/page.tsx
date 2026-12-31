@@ -27,14 +27,14 @@ export default async function TournamentsPage({
   return (
     <>
       <main className="flex-1 px-4 sm:px-6 py-8 sm:py-10 max-w-[1280px] mx-auto w-full">
-        <SectionHeading className="mb-6">Tournaments</SectionHeading>
+        <SectionHeading className="mb-6">Events</SectionHeading>
 
         <Suspense fallback={null}>
           <FilterBar />
         </Suspense>
 
         {data.length === 0 ? (
-          <EmptyState icon={EmptyIcons.search} title="No tournaments match" hint="Try clearing a filter, or check back once organizers publish more." action={{ label: "Clear filters", href: "/tournaments" }} />
+          <EmptyState icon={EmptyIcons.search} title="No events match" hint="Try clearing a filter, or check back once organizers publish more." action={{ label: "Clear filters", href: "/tournaments" }} />
         ) : (
           <TournamentList key={query} initial={data.map(toCard)} total={total} query={query} />
         )}

@@ -140,7 +140,7 @@ export default function RoomsPanel({
       <p className="font-sans text-[12px] text-bk-muted mt-1">
         <span className="font-mono text-bk-heading">{seats.taken}/{seats.totalSeats}</span> seats taken
         {seats.waiting > 0 && <> · <span className="text-bk-gold-light">{seats.waiting} waiting</span></>}
-        {seats.hasRooms ? ` across ${seats.rooms.length} ${seats.rooms.length === 1 ? "room" : "rooms"}` : ". This tournament is one group of seats. Add a room below to split it into rooms."}
+        {seats.hasRooms ? ` across ${seats.rooms.length} ${seats.rooms.length === 1 ? "room" : "rooms"}` : ". This event is one group of seats. Add a room below to split it into rooms."}
       </p>
       {seats.waiting > 0 && (
         <p className="font-sans text-[12px] text-bk-body mt-1">
@@ -230,7 +230,7 @@ export default function RoomsPanel({
           <input type="checkbox" checked={s.waitlistEnabled} disabled={!editable} onChange={(e) => setS({ ...s, waitlistEnabled: e.target.checked })} className="mt-0.5 w-4 h-4 shrink-0" />
           <span className="font-sans text-[13px] text-bk-heading">
             Waiting list
-            <span className="block text-[12px] text-bk-muted">Extra teams queue when every seat is taken. Switch it off and they are told the tournament is full.</span>
+            <span className="block text-[12px] text-bk-muted">Extra teams queue when every seat is taken. Switch it off and they are told the event is full.</span>
           </span>
         </label>
 

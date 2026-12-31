@@ -28,7 +28,7 @@ export function blockerMessage(kind: BlockerKind, count: number): string {
     case "payout_hold": return `Your organization has ${count} payout hold${s} (an unpaid prize, refund or dispute). Clear ${count === 1 ? "it" : "them"} first.`;
     case "organizer_events": return `You have ${count} live event${s} as an organizer. Finish or cancel ${count === 1 ? "it" : "them"} first.`;
     case "club_roster": return `Your club still has ${count} player${s} on its roster. Remove them or disband the club first.`;
-    case "live_entries": return `You are entered in ${count} live tournament${s}. Withdraw or wait for ${count === 1 ? "it" : "them"} to finish.`;
+    case "live_entries": return `You are entered in ${count} live event${s}. Withdraw or wait for ${count === 1 ? "it" : "them"} to finish.`;
     case "open_invoices": return `You have ${count} unpaid invoice${s}, pending plan request${s} or donation${s} waiting for review. Settle or cancel ${count === 1 ? "it" : "them"} first.`;
     case "challenge_posted": return `You have ${count} challenge${s} still open or in progress. Finish or cancel ${count === 1 ? "it" : "them"} first.`;
     case "challenge_entry": return `You are in the middle of ${count} challenge${s}. Finish ${count === 1 ? "it" : "them"} first.`;

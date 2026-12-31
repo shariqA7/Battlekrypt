@@ -44,7 +44,7 @@ export default async function LivePage({
       {tournaments.length === 0 && filtered ? (
         <EmptyState icon={EmptyIcons.search} title="No live matches found" hint="Try clearing a filter or changing your search." action={{ label: "Clear filters", href: organizerId ? `/live?organizerId=${encodeURIComponent(organizerId)}` : "/live" }} />
       ) : tournaments.length === 0 ? (
-        <EmptyState icon={EmptyIcons.bolt} title="Nothing is live right now" hint="Matches show up here while they are being played." action={{ label: "Browse tournaments", href: "/tournaments" }} />
+        <EmptyState icon={EmptyIcons.bolt} title="Nothing is live right now" hint="Matches show up here while they are being played." action={{ label: "Browse events", href: "/tournaments" }} />
       ) : (
         <div className="flex flex-col gap-2">
           {tournaments.map((t) => {

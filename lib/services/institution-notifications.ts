@@ -247,7 +247,7 @@ export function notifyPenaltyRevoked(penaltyId: string) {
     await notify(p.registration.player.userId, {
       type: "penalty_revoked",
       title: `A penalty in "${p.registration.tournament.name}" was withdrawn`,
-      body: p.kind === "disqualification" ? "You're back in the tournament." : undefined,
+      body: p.kind === "disqualification" ? "You're back in the event." : undefined,
       href: `/tournaments/${p.registration.tournament.id}`,
     });
   });

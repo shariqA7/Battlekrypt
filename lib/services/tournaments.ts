@@ -107,7 +107,9 @@ export async function listTournaments(filters: TournamentListFilters) {
   // Each filter takes one value or several (any of them matches).
   const many = <T,>(v?: T | T[]): T[] => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
   const oneOf = <T,>(v?: T | T[]) => (many(v).length ? { in: many(v) } : undefined);
-  const countries = [...many(filters.country), ...many(filters.region).flatMap((r) => countriesInRegion(r))];
+  // Chosen countries are more specific than a region, so they win when both are given.
+  const picked = many(filters.country);
+  const countries = picked.length ? picked : many(filters.region).flatMap((r) => countriesInRegion(r));
   const statuses = many(filters.status);
 
   const where: Prisma.TournamentWhereInput = {
@@ -385,7 +387,7 @@ export async function publishTournament(tournamentId: string, organizerId: strin
     if (!host?.verified) {
       return {
         error: "institution_host_required" as const,
-        message: "Institution-only tournaments need a verified institute. Register yours under My institute.",
+        message: "Institution-only events need a verified institute. Register yours under My institute.",
       };
     }
   }
@@ -394,7 +396,7 @@ export async function publishTournament(tournamentId: string, organizerId: strin
   if (!venueIsComplete(tournament)) {
     return {
       error: "venue_incomplete" as const,
-      message: "Add the venue name, address and city before publishing a LAN tournament.",
+      message: "Add the venue name, address and city before publishing a LAN event.",
     };
   }
 

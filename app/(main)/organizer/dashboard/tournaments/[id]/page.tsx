@@ -185,7 +185,7 @@ export default async function ManageTournamentPage({
         <div className="flex flex-wrap items-center gap-2 mb-8">
           {tournament.status === "draft" && (
             <ButtonLink href={`/organizer/dashboard/tournaments/${id}/edit`} variant="outline" size="sm">
-              Edit tournament
+              Edit event
             </ButtonLink>
           )}
           <SaveAsTemplateButton tournamentId={id} />

@@ -146,14 +146,14 @@ export default function GiveawayForm({
 
             {admin ? (
               <>
-                <p className={label}>Only people who took part in a tournament (optional)</p>
+                <p className={label}>Only people who took part in an event (optional)</p>
                 {picked ? (
                   <p className="font-sans text-[13px] text-bk-heading">{picked.name} <span className="text-bk-muted">· {picked.organizer}</span> <button type="button" onClick={() => setPicked(null)} className="text-bk-gold-light underline text-[11px] uppercase">Change</button></p>
                 ) : (
                   <SearchPicker<TournamentHit>
                     endpoint="/api/admin/giveaways/tournaments"
-                    label="Find a tournament"
-                    placeholder="Search tournament or organizer"
+                    label="Find an event"
+                    placeholder="Search event or organizer"
                     onPick={setPicked}
                     renderItem={(t) => (<span className="block"><span className="block font-sans text-[13px] text-bk-heading truncate">{t.name}</span><span className="block font-sans text-[11px] text-bk-muted truncate">{t.organizer}</span></span>)}
                   />
@@ -181,7 +181,7 @@ export default function GiveawayForm({
             ) : (
               ownTournaments.length > 0 && (
                 <>
-                  <label htmlFor="g-tour" className={label}>Only players of one of your tournaments (optional)</label>
+                  <label htmlFor="g-tour" className={label}>Only players of one of your events (optional)</label>
                   <select id="g-tour" value={tournamentId} onChange={(e) => setTournamentId(e.target.value)} className={input}>
                     <option value="">Anyone can enter</option>
                     {ownTournaments.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}

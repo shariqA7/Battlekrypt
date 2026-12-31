@@ -113,8 +113,8 @@ export default async function JoinTournamentPage({
         )}
         {closedFull ? (
           <div className="border border-bk-border bg-bk-bg px-4 py-4" role="status">
-            <p className="font-sans text-[13px] text-bk-heading font-bold mb-1">This tournament is full</p>
-            <p className="font-sans text-[12px] text-bk-muted">Every seat is taken and the organizer isn&apos;t running a waiting list. Check the organizer&apos;s other tournaments for an open slot.</p>
+            <p className="font-sans text-[13px] text-bk-heading font-bold mb-1">This event is full</p>
+            <p className="font-sans text-[12px] text-bk-muted">Every seat is taken and the organizer isn&apos;t running a waiting list. Check the organizer&apos;s other events for an open slot.</p>
           </div>
         ) : teamStatus?.required ? (
           teamStatus.state === "ready" ? (
@@ -131,7 +131,7 @@ export default async function JoinTournamentPage({
               Your institute can&apos;t join yet
             </p>
             <p className="font-sans text-[12px] text-bk-muted mb-3">
-              This tournament is only open to players from the participating institutes. Check
+              This event is only open to players from the participating institutes. Check
               that you&apos;ve selected your institute in your profile.
             </p>
             <a
@@ -144,14 +144,14 @@ export default async function JoinTournamentPage({
         ) : !idUsable ? (
           <div className="border border-bk-gold-light/40 bg-bk-bg px-4 py-4 mt-4">
             <p className="font-sans text-[13px] text-bk-heading font-bold mb-1">
-              {storedId?.status === "expired" ? "Your student ID has expired" : "This tournament needs your student ID"}
+              {storedId?.status === "expired" ? "Your student ID has expired" : "This event needs your student ID"}
             </p>
             <p className="font-sans text-[12px] text-bk-muted mb-3">
               {storedId?.status === "expired"
                 ? `It expired on ${storedId.expiresAt?.toISOString().slice(0, 10)}. Add your new ID and you'll come straight back here.`
                 : storedId?.status === "other_institute"
                   ? "Your stored ID is from your previous institute. Add your current one and you'll come straight back here."
-                  : "Add it once in your profile. It's then used for every tournament that asks for one, until it expires."}
+                  : "Add it once in your profile. It's then used for every event that asks for one, until it expires."}
             </p>
             <a
               href={profileLink}

@@ -69,7 +69,7 @@ export async function POST(request: Request) {
       {
         error: {
           code: "not_organizer",
-          message: "Complete organizer onboarding before creating tournaments.",
+          message: "Complete organizer onboarding before creating events.",
         },
       },
       { status: 403 }

@@ -421,9 +421,9 @@ async function applyWithdrawal(player: { id: string; userId: string }, childName
     const running = r.tournament.status === "in_progress";
     await notify(r.tournament.organizer.userId, {
       type: "consent_withdrawn",
-      title: running ? "Guardian consent withdrawn mid-tournament" : "An entry was cancelled",
+      title: running ? "Guardian consent withdrawn mid-event" : "An entry was cancelled",
       body: running
-        ? `The guardian of a player (${childName}) in "${r.tournament.name}" withdrew consent. The entry was NOT removed because the tournament is running. An admin will decide whether they can finish, and you will be told.`
+        ? `The guardian of a player (${childName}) in "${r.tournament.name}" withdrew consent. The entry was NOT removed because the event is running. An admin will decide whether they can finish, and you will be told.`
         : `The guardian of a player (${childName}) in "${r.tournament.name}" withdrew consent, so the entry was cancelled and the slot reopened.`,
       href: `/organizer/dashboard/tournaments/${r.tournamentId}`,
     });

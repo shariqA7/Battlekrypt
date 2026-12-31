@@ -29,7 +29,7 @@ export function decideRefund(i: RefundInput): RefundDecision {
   if (!i.hadSeat) return { status: "owed", percent: null, reason: "You never got a seat, so your payment is refunded in full." };
   switch (i.policy) {
     case "no_refund":
-      return { status: "declined", percent: 0, reason: "This tournament doesn't refund withdrawals." };
+      return { status: "declined", percent: 0, reason: "This event doesn't refund withdrawals." };
     case "tiered": {
       const left = hoursUntil(i.roomStart, i.now);
       if (left >= i.cutoffHours) return { status: "owed", percent: 100, reason: "You cancelled early enough for a full refund." };

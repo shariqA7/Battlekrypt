@@ -23,7 +23,7 @@ import {
 export const RULE_ERRORS = {
   validation_error: { status: 400, message: "Invalid rule." },
   not_found: { status: 404, message: "Not found." },
-  forbidden: { status: 403, message: "You don't own this tournament." },
+  forbidden: { status: 403, message: "You don't own this event." },
   rules_locked: {
     status: 409,
     message: "Rules are locked once registration closes.",
@@ -35,10 +35,10 @@ export const RULE_ERRORS = {
   },
   too_many_rules: {
     status: 409,
-    message: `A tournament can have at most ${MAX_RULES_PER_TOURNAMENT} rules.`,
+    message: `An event can have at most ${MAX_RULES_PER_TOURNAMENT} rules.`,
   },
   already_added: { status: 409, message: "That rule has already been added." },
-  invalid_stage: { status: 400, message: "That stage doesn't belong to this tournament." },
+  invalid_stage: { status: 400, message: "That stage doesn't belong to this event." },
 } as const;
 
 export type RuleErrorCode = keyof typeof RULE_ERRORS;
@@ -183,7 +183,7 @@ async function loadEditableTournament(tournamentId: string, organizerId: string)
   // Paid or prized events: rules are a promise once anyone has registered
   // (when the tournament lock is on, or the event was already locked).
   if ((await getLockState(tournamentId))?.locked) {
-    return fail("rules_locked", "Players have already registered for this paid or prized event, so its rules can't change. Ask an admin from the tournament page.");
+    return fail("rules_locked", "Players have already registered for this paid or prized event, so its rules can't change. Ask an admin from the event page.");
   }
   return { tournament };
 }

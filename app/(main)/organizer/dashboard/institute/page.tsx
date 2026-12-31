@@ -32,7 +32,7 @@ export default async function OrganizerInstitutePage() {
       <h1 className="font-sans font-extrabold text-2xl text-bk-heading mb-1">My institute</h1>
       <p className="font-sans text-bk-body text-sm mb-6">
         Register the school, college or university you run. Once an admin verifies it, you can host
-        institution-only tournaments and approve your own players.
+        institution-only events and approve your own players.
       </p>
 
       {institute ? (

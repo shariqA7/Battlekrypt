@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 import type { FraggersError } from "@/lib/services/fraggers";
 
 const MESSAGES: Record<FraggersError, [number, string]> = {
-  not_found: [404, "Tournament not found."],
-  closed: [409, "This tournament was cancelled."],
+  not_found: [404, "Event not found."],
+  closed: [409, "This event was cancelled."],
   invalid: [400, "Check the details and try again."],
-  not_in_tournament: [400, "A player in this request isn't part of this tournament."],
+  not_in_tournament: [400, "A player in this request isn't part of this event."],
   duplicate_names: [409, "Two players would share an in-game name."],
 };
 

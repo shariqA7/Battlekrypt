@@ -37,13 +37,13 @@ export default async function AdminInstitutionProofsPage({
     <div className="space-y-5">
       <h1 className="font-sans font-extrabold text-2xl text-bk-heading">Student ID photos</h1>
       <p className="font-sans text-[13px] text-bk-muted">
-        Fresh ID photos that players attach to institution-only tournament entries. Open one only when a
+        Fresh ID photos that players attach to institution-only event entries. Open one only when a
         dispute needs it: every view is recorded in the admin action log.
       </p>
 
       <FilterBar
         searchKey="q"
-        searchPlaceholder="Tournament, institute, player or e-mail"
+        searchPlaceholder="Event, institute, player or e-mail"
         className=""
         filters={[{ key: "status", label: "Status", options: STATUSES.map((s) => ({ value: s, label: s.charAt(0).toUpperCase() + s.slice(1) })) }]}
       />

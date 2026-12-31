@@ -15,6 +15,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!user) return NextResponse.json({ entries: [], alternatives: [], policy: null });
   await refreshSeats(id); // release unpaid seats whose time is up, move the queue
   const view = await getMyEntry(id, user.id);
-  if (!view) return NextResponse.json({ error: { code: "not_found", message: "Tournament not found." } }, { status: 404 });
+  if (!view) return NextResponse.json({ error: { code: "not_found", message: "Event not found." } }, { status: 404 });
   return NextResponse.json(view);
 }

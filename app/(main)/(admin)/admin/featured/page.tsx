@@ -22,7 +22,7 @@ export default async function AdminFeaturedPage() {
       <div>
         <SectionHeading>Featured</SectionHeading>
         <p className="font-sans text-[13px] text-bk-body pl-[19px]">
-          The dashboard carousel and the upcoming-tournaments list.
+          The dashboard carousel and the upcoming-events list.
         </p>
       </div>
       <FeaturedManager

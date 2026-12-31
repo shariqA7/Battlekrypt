@@ -264,7 +264,7 @@ export async function listMyDisputes(userId: string) {
     take: 50,
   });
   const names = await tournamentNames(rows.map((r) => r.tournamentId));
-  return rows.map((r) => ({ ...r, tournamentName: names.get(r.tournamentId) ?? "Tournament", role: (r.payerUserId === userId ? "payer" : "organizer") as DisputeRole }));
+  return rows.map((r) => ({ ...r, tournamentName: names.get(r.tournamentId) ?? "Event", role: (r.payerUserId === userId ? "payer" : "organizer") as DisputeRole }));
 }
 
 async function tournamentNames(ids: string[]) {
@@ -337,7 +337,7 @@ export async function listDisputesForAdmin() {
   const user = (id: string) => users.find((u: { id: string }) => u.id === id);
   return rows.map((r) => ({
     ...r,
-    tournamentName: names.get(r.tournamentId) ?? "Tournament",
+    tournamentName: names.get(r.tournamentId) ?? "Event",
     payer: user(r.payerUserId) ?? null,
     organizer: user(r.organizerUserId) ?? null,
     duplicate: duplicates.get(r.registrationId) ?? null,
@@ -358,5 +358,5 @@ export async function getRefundHolds(organizerId: string, graceDays: number) {
   const outstanding = rows.filter((r: { refundDueAt: Date | null; refundSentAt: Date | null; refundContestedAt: Date | null }) =>
     graceDays === 0 ? !r.refundSentAt || !!r.refundContestedAt : (!r.refundSentAt && r.refundDueAt! < cutoff) || !!r.refundContestedAt);
   const names = await tournamentNames(outstanding.map((r: { tournamentId: string }) => r.tournamentId));
-  return outstanding.map((r: { tournamentId: string }) => ({ tournamentId: r.tournamentId, name: names.get(r.tournamentId) ?? "Tournament", reason: "refund_unpaid" as const }));
+  return outstanding.map((r: { tournamentId: string }) => ({ tournamentId: r.tournamentId, name: names.get(r.tournamentId) ?? "Event", reason: "refund_unpaid" as const }));
 }

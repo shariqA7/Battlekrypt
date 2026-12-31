@@ -78,7 +78,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
 
       <div className="flex flex-wrap items-center gap-4">
         <ButtonLink href={`/tournaments?game=${encodeURIComponent(game.name)}`}>
-          {open > 0 ? `See ${open} open or live tournament${open === 1 ? "" : "s"}` : "See tournaments"}
+          {open > 0 ? `See ${open} open or live event${open === 1 ? "" : "s"}` : "See events"}
         </ButtonLink>
         {game.websiteUrl && (
           <a href={game.websiteUrl} target="_blank" rel="noopener noreferrer" className="font-sans font-bold text-[11px] uppercase tracking-[1.2px] text-bk-body hover:text-bk-gold-light">

@@ -142,8 +142,8 @@ export default function PenaltyControls({
               )}
               <p className="text-bk-muted">
                 {policy.penalty === "none"
-                  ? "You haven't set a default no-show penalty for this tournament."
-                  : `Your default for this tournament: ${penaltyLabel(policy.penalty, policy.points)}.`}
+                  ? "You haven't set a default no-show penalty for this event."
+                  : `Your default for this event: ${penaltyLabel(policy.penalty, policy.points)}.`}
               </p>
             </>
           ) : (
@@ -178,7 +178,7 @@ export default function PenaltyControls({
       {panel === "dq" && (
         <div className="border border-bk-live p-3 mt-1 space-y-2">
           <p className="text-bk-heading font-bold">Disqualify this entry</p>
-          <p className="text-bk-muted">They are removed from the tournament, and the player is told why.</p>
+          <p className="text-bk-muted">They are removed from the event, and the player is told why.</p>
           <textarea
             value={reason}
             maxLength={500}

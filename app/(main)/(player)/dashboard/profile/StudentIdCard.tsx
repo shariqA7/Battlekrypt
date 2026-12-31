@@ -120,8 +120,8 @@ export default function StudentIdCard({ userId, next, initial }: Props) {
     <section className="mt-10 border-t border-bk-border pt-6">
       <h2 className="font-sans font-extrabold text-lg text-bk-heading">My student ID</h2>
       <p className="font-sans text-[12px] text-bk-muted mt-1">
-        Add it once. It&apos;s used automatically for every tournament that asks for a student ID, and kept until you
-        remove it. You only need a new one when it expires. Organizers of tournaments you enter (and admins, if there&apos;s a
+        Add it once. It&apos;s used automatically for every event that asks for a student ID, and kept until you
+        remove it. You only need a new one when it expires. Organizers of events you enter (and admins, if there&apos;s a
         dispute) can see it; nobody else can.
       </p>
 
@@ -133,11 +133,11 @@ export default function StudentIdCard({ userId, next, initial }: Props) {
           {initial.studentId && <p className="text-bk-muted mt-1">Student number: {initial.studentId}</p>}
           {initial.status === "other_institute" && (
             <p className="text-bk-muted text-[12px] mt-2">
-              This ID was added for your previous institute, so tournaments won&apos;t accept it. Add your new one.
+              This ID was added for your previous institute, so events won&apos;t accept it. Add your new one.
             </p>
           )}
           {initial.status === "expired" && (
-            <p className="text-bk-muted text-[12px] mt-2">It has expired. Add your new ID to enter tournaments that ask for one.</p>
+            <p className="text-bk-muted text-[12px] mt-2">It has expired. Add your new ID to enter events that ask for one.</p>
           )}
           {!adding && (
             <div className="flex flex-wrap gap-2 mt-3">
@@ -204,7 +204,7 @@ export default function StudentIdCard({ userId, next, initial }: Props) {
           <Panel className="max-w-sm w-full p-5 font-sans">
             <p className="text-bk-heading font-bold text-[15px]">Remove your student ID?</p>
             <p className="text-bk-body text-[13px] mt-2">
-              The photo and details are deleted. Tournaments that ask for a student ID will need you to add it again.
+              The photo and details are deleted. Events that ask for a student ID will need you to add it again.
             </p>
             <div className="flex gap-2 mt-4">
               <Button variant="danger" disabled={busy} onClick={remove}>

@@ -56,7 +56,7 @@ export function seatFormError(f: SeatForm, paid: boolean, startAtIso?: string): 
   if (f.useRooms) {
     const c = whole(f.roomCount), p = whole(f.perRoom);
     if (!Number.isInteger(c) || c < 1) return "Enter how many rooms you want.";
-    if (c > MAX_ROOMS_PER_TOURNAMENT) return `A tournament can have at most ${MAX_ROOMS_PER_TOURNAMENT} rooms.`;
+    if (c > MAX_ROOMS_PER_TOURNAMENT) return `An event can have at most ${MAX_ROOMS_PER_TOURNAMENT} rooms.`;
     if (!Number.isInteger(p) || p < 1) return "Enter how many teams fit in a room.";
     if (p > MAX_ROOM_CAPACITY) return `A room can have at most ${MAX_ROOM_CAPACITY} seats.`;
     const gap = whole(f.everyMinutes);

@@ -14,25 +14,25 @@ export async function POST(
 
   if (result.error === "not_found") {
     return NextResponse.json(
-      { error: { code: "not_found", message: "Tournament not found." } },
+      { error: { code: "not_found", message: "Event not found." } },
       { status: 404 }
     );
   }
   if (result.error === "forbidden") {
     return NextResponse.json(
-      { error: { code: "forbidden", message: "You don't own this tournament." } },
+      { error: { code: "forbidden", message: "You don't own this event." } },
       { status: 403 }
     );
   }
   if (result.error === "locked") {
     return NextResponse.json(
-      { error: { code: "locked", message: "Players have already registered for this paid or prized event, so you can't cancel it directly. Ask an admin from the tournament page." } },
+      { error: { code: "locked", message: "Players have already registered for this paid or prized event, so you can't cancel it directly. Ask an admin from the event page." } },
       { status: 409 }
     );
   }
   if (result.error === "invalid_status") {
     return NextResponse.json(
-      { error: { code: "invalid_status", message: "This tournament is already completed or cancelled." } },
+      { error: { code: "invalid_status", message: "This event is already completed or cancelled." } },
       { status: 409 }
     );
   }

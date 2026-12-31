@@ -63,7 +63,7 @@ export default function AllocatePanel({ campaigns }: { campaigns: { id: string; 
         <option value="">General fund</option>
         {campaigns.map((c) => <option key={c.id} value={c.id}>{c.title} ({c.currency})</option>)}
       </select>
-      <p className={label}>Toward a tournament (optional)</p>
+      <p className={label}>Toward an event (optional)</p>
       {tournament ? (
         <p className="font-sans text-[13px] text-bk-heading">
           {tournament.name} <span className="text-bk-muted">· {tournament.organizer}</span>{" "}
@@ -72,8 +72,8 @@ export default function AllocatePanel({ campaigns }: { campaigns: { id: string; 
       ) : (
         <SearchPicker<TournamentHit>
           endpoint="/api/admin/donations/tournaments"
-          label="Find a tournament"
-          placeholder="Search tournament or organizer"
+          label="Find an event"
+          placeholder="Search event or organizer"
           onPick={setTournament}
           renderItem={(t) => (
             <span className="block">

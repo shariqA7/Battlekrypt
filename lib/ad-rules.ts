@@ -5,8 +5,8 @@ import { isSupportedCurrency } from "@/lib/money";
 export const AD_PLACEMENTS = ["browse", "tournament_detail", "dashboard"] as const;
 export type AdPlacement = (typeof AD_PLACEMENTS)[number];
 export const AD_PLACEMENT_LABEL: Record<AdPlacement, string> = {
-  browse: "Browse pages (tournament list, Live)",
-  tournament_detail: "Tournament page",
+  browse: "Browse pages (event list, Live)",
+  tournament_detail: "Event page",
   dashboard: "Dashboards (player, organizer, club)",
 };
 

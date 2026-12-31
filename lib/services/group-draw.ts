@@ -229,7 +229,7 @@ export async function publishGroups(organizerId: string, tournamentId: string): 
       await notifyMany(users, {
         type: "groups_announced",
         title: `Groups announced for ${t.name}`,
-        body: `You're in ${roomLabel(g)}. Open the tournament page to see your rooms.`,
+        body: `You're in ${roomLabel(g)}. Open the event page to see your rooms.`,
         href: `/tournaments/${t.slug}`,
       });
     }
@@ -244,7 +244,7 @@ export async function unpublishGroups(organizerId: string, tournamentId: string)
   const t = await ownedTournament(organizerId, tournamentId);
   if (!t) return { error: "not_found" };
   if (isClosed(t.status) || t.status === "in_progress") {
-    return { error: "closed", message: "The tournament has started, so the groups can't be hidden again." };
+    return { error: "closed", message: "The event has started, so the groups can't be hidden again." };
   }
   if (!t.groupsPublishedAt) return { error: "not_published" };
   await prisma.tournament.update({ where: { id: tournamentId }, data: { groupsPublishedAt: null } });

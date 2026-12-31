@@ -50,7 +50,7 @@ export default async function ManageConsentPage({ params }: { params: Promise<{ 
             endpoint={`/api/consent/manage/${token}/payout`}
             saved={payout.method ? { method: payout.method.method, payeeName: payout.method.payeeName } : null}
             nameLabel="Your full name (the account holder)"
-            note="Players can't enter cash-prize tournaments or challenges until you add this."
+            note="Players can't enter cash-prize events or challenges until you add this."
           />
         </Panel>
       )}

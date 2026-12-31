@@ -14,7 +14,7 @@ export default async function AdminCurrenciesPage() {
       <SectionHeading>Currencies</SectionHeading>
       <p className="font-sans text-[13px] text-bk-muted pl-[19px]">
         Choose which currencies organizers can use for entry fees and prize pools ({on} on).
-        Tournaments that already use a currency keep it if you switch it off. Prize-pool tier
+        Events that already use a currency keep it if you switch it off. Prize-pool tier
         floors are always checked in USD, so USD stays on.
       </p>
       <div className="grid sm:grid-cols-2 gap-2">

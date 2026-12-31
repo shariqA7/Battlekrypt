@@ -17,7 +17,7 @@ export default function CancelButton({
   if (status === "cancelled" || status === "completed") return null;
 
   async function handleCancel() {
-    if (!window.confirm("Cancel this tournament? This can't be undone.")) return;
+    if (!window.confirm("Cancel this event? This can't be undone.")) return;
 
     setSubmitting(true);
     setError(null);
@@ -39,7 +39,7 @@ export default function CancelButton({
         disabled={submitting}
         className="inline-flex items-center justify-center h-[40px] sm:h-[34px] px-3 font-sans font-bold text-[11px] uppercase tracking-[1.2px] border border-bk-live/50 text-bk-live hover:bg-bk-live/10 disabled:opacity-50"
       >
-        {submitting ? "Cancelling..." : "Cancel tournament"}
+        {submitting ? "Cancelling..." : "Cancel event"}
       </button>
       {error && <p className="text-bk-live text-[11px] font-sans mt-1">{error}</p>}
     </div>

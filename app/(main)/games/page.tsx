@@ -72,7 +72,7 @@ export default async function GamesPage({ searchParams }: { searchParams: Promis
   return (
     <main className="flex-1 px-4 sm:px-6 py-8 sm:py-10 max-w-[1280px] mx-auto w-full">
       <SectionHeading className="mb-2">Games</SectionHeading>
-      <p className="font-sans text-bk-body text-sm mb-8 pl-[19px]">Pick a game to see its tournaments.</p>
+      <p className="font-sans text-bk-body text-sm mb-8 pl-[19px]">Pick a game to see its events.</p>
 
       {region.isAdmin && (
         <div className="mb-8 bg-bk-surface border border-bk-border p-4">

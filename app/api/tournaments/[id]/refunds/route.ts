@@ -10,7 +10,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const result = await listRefunds(id, auth.organizerProfile.id);
   if ("error" in result) {
     return NextResponse.json(
-      { error: { code: result.error, message: result.error === "not_found" ? "Tournament not found." : "Only the organizer can see refunds." } },
+      { error: { code: result.error, message: result.error === "not_found" ? "Event not found." : "Only the organizer can see refunds." } },
       { status: result.error === "not_found" ? 404 : 403 },
     );
   }

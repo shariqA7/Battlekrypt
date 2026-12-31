@@ -288,7 +288,7 @@ export function resolveCreateMoney(input: {
   if (!prize.ok) return prize;
 
   if (input.entryType === "paid" && (!fee.value || fee.value.amount <= 0)) {
-    return { ok: false, message: "A paid tournament needs an entry fee greater than zero." };
+    return { ok: false, message: "A paid event needs an entry fee greater than zero." };
   }
 
   return {

@@ -364,7 +364,7 @@ export async function allocateFund(input: {
   const tournamentId = input.tournamentId ? String(input.tournamentId).trim() : null;
 
   if (tournamentId && !(await prisma.tournament.findUnique({ where: { id: tournamentId }, select: { id: true } }))) {
-    return { error: "validation_error", message: "That tournament doesn't exist." };
+    return { error: "validation_error", message: "That event doesn't exist." };
   }
   const attempt = () =>
     prisma.$transaction(

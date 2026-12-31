@@ -390,7 +390,7 @@ export async function checkInstitutionGate(
             message:
               id.status === "other_institute"
                 ? "Your stored student ID is from a different institute. Add your current ID in your profile."
-                : "This tournament needs your student ID. Add it once in your profile and it will be used for every tournament.",
+                : "This event needs your student ID. Add it once in your profile and it will be used for every event.",
           };
     }
     proofPath = mine.idImagePath;
@@ -441,7 +441,7 @@ async function institutionQuotaError(
   if (used < limit) return null;
   return {
     error: "institution_quota_full",
-    message: `Your institute has used all ${limit} of its ${limit === 1 ? "entry" : "entries"} in this tournament.`,
+    message: `Your institute has used all ${limit} of its ${limit === 1 ? "entry" : "entries"} in this event.`,
   };
 }
 

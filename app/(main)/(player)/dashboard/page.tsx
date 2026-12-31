@@ -203,7 +203,7 @@ export default async function PlayerDashboard({ searchParams }: { searchParams: 
 
         {playerProfile && !playerProfile.birthDate && (
           <div className="bg-bk-amber/[0.12] text-bk-amber font-sans text-[12px] px-3 py-2 mb-6 flex flex-wrap items-center justify-between gap-2">
-            <span>Add your date of birth to join tournaments.</span>
+            <span>Add your date of birth to join events.</span>
             <Link href="/dashboard/profile" className="font-bold underline">
               Open profile settings
             </Link>
@@ -222,7 +222,7 @@ export default async function PlayerDashboard({ searchParams }: { searchParams: 
 
         {registrations.length === 0 ? (
           <Panel>
-            <EmptyState compact icon={EmptyIcons.trophy} title="You haven't joined any tournaments yet" hint="Find an event, register, and it will show up here." action={{ label: "Browse tournaments", href: "/tournaments" }} />
+            <EmptyState compact icon={EmptyIcons.trophy} title="You haven't joined any events yet" hint="Find an event, register, and it will show up here." action={{ label: "Browse events", href: "/tournaments" }} />
           </Panel>
         ) : (
           <>
