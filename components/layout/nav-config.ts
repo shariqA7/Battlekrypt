@@ -29,7 +29,7 @@ export function itemIsActive(pathname: string, item: NavItem) {
     : pathMatches(pathname, item.href);
 }
 
-export function buildNav(flags: { challenges: boolean; giveaways: boolean }): NavItem[] {
+export function buildNav(flags: { challenges: boolean; giveaways: boolean; marketplace?: boolean }): NavItem[] {
   const play: NavItem = {
     label: "Play",
     matchPrefixes: ["/tournaments", "/scrims", "/challenges"],
@@ -60,7 +60,7 @@ export function buildNav(flags: { challenges: boolean; giveaways: boolean }): Na
     label: "Plans",
     matchPrefixes: ["/pricing", "/plans"],
     children: [
-      { label: "Player plans", href: "/pricing#players", description: "Ad-free, verified, early access" },
+      { label: "Player plans", href: "/pricing#players", description: "Ad-free, verified, extended stats" },
       { label: "Club plans", href: "/pricing#clubs", description: "Bigger rosters, more teams" },
       { label: "Organizer plans", href: "/pricing#organizers", description: "Host more, with better tools" },
     ],
@@ -70,6 +70,7 @@ export function buildNav(flags: { challenges: boolean; giveaways: boolean }): Na
     { label: "Games", href: "/games" },
     play,
     { label: "Live", href: "/live" },
+    ...(flags.marketplace ? [{ label: "Marketplace", href: "/marketplace" }] : []),
     { label: "Rankings", href: "/rankings" },
     community,
     plans,

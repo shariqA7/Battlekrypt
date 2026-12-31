@@ -17,17 +17,21 @@ export default function DonateForm({
   generalVerifiedOnly,
   viewer,
   initialCampaign,
+  pledge,
 }: {
   campaigns: Campaign[];
   instructions: string | null;
   generalVerifiedOnly: boolean;
   viewer: { loggedIn: boolean; verified: boolean };
   initialCampaign: string | null;
+  /** Paying one month of a monthly pledge: the amount, currency and destination come from the pledge and can't change here. */
+  pledge?: { id: string; amount: number; currency: string; campaignId: string | null } | null;
 }) {
-  const start = campaigns.find((c) => c.slug === initialCampaign)?.id ?? "";
+  const start = pledge ? pledge.campaignId ?? "" : campaigns.find((c) => c.slug === initialCampaign)?.id ?? "";
   const [campaignId, setCampaignId] = useState(start);
-  const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState(campaigns.find((c) => c.id === start)?.currency ?? "PKR");
+  const [amount, setAmount] = useState(pledge ? String(pledge.amount) : "");
+  const [currency, setCurrency] = useState(pledge?.currency ?? campaigns.find((c) => c.id === start)?.currency ?? "PKR");
+  const [recurring, setRecurring] = useState(false);
   const [message, setMessage] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const [proof, setProof] = useState("");
@@ -41,6 +45,7 @@ export default function DonateForm({
   const blocked = verifiedOnly && viewer.loggedIn && !viewer.verified;
 
   function choose(id: string) {
+    if (pledge) return;
     setCampaignId(id);
     const c = campaigns.find((x) => x.id === id);
     if (c) setCurrency(c.currency);
@@ -56,7 +61,7 @@ export default function DonateForm({
     const res = await fetch("/api/donations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ campaignId: campaignId || undefined, amount: Number(amount), currency, proofUrl: proof, reference, message, anonymous }),
+      body: JSON.stringify({ campaignId: campaignId || undefined, amount: Number(amount), currency, proofUrl: proof, reference, message, anonymous, pledgeId: pledge?.id, recurring: pledge ? undefined : recurring }),
     });
     setBusy(false);
     if (res.ok) return setDone(true);
@@ -67,7 +72,7 @@ export default function DonateForm({
     return (
       <div className="bg-bk-surface border border-bk-teal/50 px-4 py-5" role="status">
         <p className="font-sans font-bold text-[15px] text-bk-teal">Thank you!</p>
-        <p className="font-sans text-[13px] text-bk-body mt-1">We got your donation. An admin will check the payment and you&apos;ll get a notification once it&apos;s approved.</p>
+        <p className="font-sans text-[13px] text-bk-body mt-1">We got your donation. An admin will check the payment and you&apos;ll get a notification once it&apos;s approved.{recurring && !pledge ? " We\u2019ll remind you when next month\u2019s gift is due. You can pause or stop it any time from this page." : ""}</p>
         <button type="button" onClick={() => { setDone(false); setAmount(""); setMessage(""); setProof(""); setReference(""); }} className="font-sans text-[12px] underline text-bk-muted mt-3">
           Give again
         </button>
@@ -86,6 +91,7 @@ export default function DonateForm({
             role="radio"
             aria-checked={campaignId === c.id}
             onClick={() => choose(c.id)}
+            disabled={Boolean(pledge) && campaignId !== c.id}
             className={`text-left p-3 border transition-colors ${campaignId === c.id ? "border-bk-gold-light bg-bk-surface-hover" : "border-bk-border hover:border-bk-border-nav"}`}
           >
             <span className="flex flex-wrap items-center gap-2 font-sans font-bold text-[13px] text-bk-heading">
@@ -131,11 +137,11 @@ export default function DonateForm({
           <div className="grid grid-cols-[1fr_120px] gap-3">
             <div>
               <label htmlFor="d-amount" className={label}>Amount</label>
-              <input id="d-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={input} placeholder="500" />
+              <input id="d-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} readOnly={Boolean(pledge)} className={input} placeholder="500" />
             </div>
             <div>
               <label htmlFor="d-currency" className={label}>Currency</label>
-              <select id="d-currency" value={currency} onChange={(e) => setCurrency(e.target.value)} disabled={Boolean(campaign)} className={input}>
+              <select id="d-currency" value={currency} onChange={(e) => setCurrency(e.target.value)} disabled={Boolean(campaign) || Boolean(pledge)} className={input}>
                 {SUPPORTED_CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
@@ -152,10 +158,19 @@ export default function DonateForm({
             {proof && <p className="font-sans text-[11px] text-bk-teal mt-1">✓ screenshot uploaded</p>}
           </div>
 
-          <label className="flex items-center gap-2 font-sans text-[12px] text-bk-body mt-4 cursor-pointer">
-            <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
-            Don&apos;t show my name on the supporters list
-          </label>
+          {!pledge && (
+            <label className="flex items-start gap-2 font-sans text-[12px] text-bk-body mt-4 cursor-pointer">
+              <input type="checkbox" checked={recurring} onChange={(e) => setRecurring(e.target.checked)} className="mt-0.5" />
+              <span>Give this every month. We&apos;ll remind you each month, nothing is taken from your account, and you can pause or stop whenever you like.</span>
+            </label>
+          )}
+
+          {!pledge && (
+            <label className="flex items-center gap-2 font-sans text-[12px] text-bk-body mt-4 cursor-pointer">
+              <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
+              Don&apos;t show my name on the supporters list
+            </label>
+          )}
 
           {error && <p role="alert" className="text-bk-live text-[12px] font-sans mt-3">{error}</p>}
           <button type="submit" disabled={busy} className={`${buttonClass("primary", "md")} mt-5`}>{busy ? "Sending…" : "I've paid, send it for approval"}</button>

@@ -257,6 +257,8 @@ export async function eraseUser(userId: string, deps: ErasureDeps = storageDeps(
 
     // Donations are financial records and stay (the name is already gone), but what the donor wrote goes.
     await tx.donation.updateMany({ where: { userId }, data: { message: null } });
+    // A monthly gift ends with the account: nobody should keep being reminded for someone who is gone.
+    await tx.donationPledge.updateMany({ where: { userId, status: { in: ["active", "paused"] } }, data: { status: "cancelled", cancelledAt: new Date() } });
     // Giveaways: the delivery details a winner sent (name, phone, address, notes) go; whether the
     // prize was delivered stays, so an organizer's record is still true. Entries into giveaways that
     // haven't been drawn go, so a deleted account can't win.

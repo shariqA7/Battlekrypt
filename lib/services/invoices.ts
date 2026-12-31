@@ -543,7 +543,7 @@ export async function markInvoicePaid(input: MarkPaidInput) {
       await tx.paymentRecord.create({
         data: {
           userId: inv.userId,
-          kind: "org_plan",
+          kind: inv.source === "marketplace_fee" ? "other" : "org_plan",
           amount: incomePart,
           currency: inv.currency,
           method: methodName!,
@@ -797,4 +797,57 @@ export async function systemCancelInvoice(invoiceId: string, note: string) {
     data: { status: "cancelled", cancelledAt: new Date(), cancelNote: note.slice(0, 500) },
   });
   return r.count === 1;
+}
+
+// ---------------- marketplace fee ----------------
+
+/**
+ * Bills an organizer the platform's fee on a completed Game ID sale. It is an ordinary invoice (same numbering, tax,
+ * payment methods, proof upload and gateway), with one line and no plan. An unpaid invoice past its due date stops the
+ * organizer from listing more accounts (see lib/services/id-market.ts).
+ */
+export async function createMarketplaceFeeInvoice(input: { organizerId: string; amount: number; currency: string; description: string; dueInDays?: number }) {
+  const currency = input.currency.toUpperCase();
+  if (!isSupportedCurrency(currency)) return fail("validation_error", "Choose a supported currency.");
+  const org = await prisma.organizerProfile.findUnique({ where: { id: input.organizerId }, select: { id: true, userId: true } });
+  if (!org) return fail("not_found", "That organization doesn't exist.");
+  const amount = roundMoney(input.amount, currency);
+  if (!(amount > 0)) return fail("validation_error", "The fee must be more than zero.");
+
+  const settings = await getInvoiceSettings();
+  const lines = [{ kind: "other" as const, description: input.description.slice(0, 200), amount, refundable: false }];
+  const totals = computeInvoiceTotals({ lines, taxRate: settings.invoiceTaxRate, currency });
+  const now = new Date();
+  const due = new Date(now.getTime() + (input.dueInDays ?? 14) * 86_400_000);
+
+  const invoice = await prisma.$transaction(async (tx) => {
+    const number = await nextInvoiceNumber(tx, now);
+    return tx.invoice.create({
+      data: {
+        number,
+        organizerId: org.id,
+        userId: org.userId,
+        source: "marketplace_fee",
+        currency,
+        subtotal: totals.subtotal,
+        taxRate: settings.invoiceTaxRate,
+        taxLabel: settings.invoiceTaxLabel,
+        taxAmount: totals.taxAmount,
+        gatewayFee: totals.gatewayFee,
+        total: totals.total,
+        issuedAt: now,
+        dueDate: due,
+        lines: { create: lines.map((l, i) => ({ kind: l.kind, description: l.description, unitAmount: l.amount, amount: l.amount, refundable: false, sortOrder: i })) },
+      },
+      include: { lines: true },
+    });
+  });
+  await notify(org.userId, {
+    type: "invoice",
+    title: `Marketplace fee — invoice ${invoice.number}`,
+    body: `${formatMoney(totals.total, currency)} · due ${due.toLocaleDateString("en-GB", { timeZone: "UTC" })}. Open it to see how to pay.`,
+    href: `/invoices/${invoice.id}`,
+  });
+  await emailInvoiceIssued(invoice.id);
+  return { data: invoice };
 }

@@ -8,13 +8,14 @@ import MobileMenu from "@/components/layout/MobileMenu";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import NavLinks from "@/components/layout/NavLinks";
 import NotificationBell, { NotificationBellLink } from "@/components/notifications/NotificationBell";
+import { getMarketSettings } from "@/lib/services/id-market";
 import { buildNav } from "@/components/layout/nav-config";
 import NavFrame from "@/components/layout/NavFrame";
 import { buttonClass } from "@/components/ui/Button";
 
 export default async function Nav() {
   const featureFlags = await getFeatureFlags();
-  const items = buildNav({ challenges: featureFlags.challenges, giveaways: featureFlags.giveaways });
+  const items = buildNav({ challenges: featureFlags.challenges, giveaways: featureFlags.giveaways, marketplace: (await getMarketSettings()).enabled });
   const supabase = await createClient();
   const {
     data: { user },

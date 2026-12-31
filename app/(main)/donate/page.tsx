@@ -4,7 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getDonateOverview, listMyDonations } from "@/lib/services/donations";
 import { formatMoney } from "@/lib/money";
 import FeatureOffNotice from "@/components/ui/FeatureOffNotice";
+import { listMyPledges, getMonthlySupporters } from "@/lib/services/donation-pledges";
 import DonateForm from "./DonateForm";
+import PledgesPanel from "./PledgesPanel";
 
 export const metadata = { title: "Donate · BattleKrypt" };
 
@@ -15,11 +17,18 @@ const money = (r: Record<string, number>) => {
 };
 const STATUS: Record<string, string> = { pending: "Waiting for approval", approved: "Received, thank you", rejected: "Not approved" };
 
-export default async function DonatePage({ searchParams }: { searchParams: Promise<{ campaign?: string }> }) {
-  const { campaign } = await searchParams;
+export default async function DonatePage({ searchParams }: { searchParams: Promise<{ campaign?: string; pledge?: string }> }) {
+  const { campaign, pledge: pledgeId } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const [o, mine] = await Promise.all([getDonateOverview(user?.id ?? null), user ? listMyDonations(user.id) : Promise.resolve([])]);
+  const [o, mine, pledges, monthlySupporters] = await Promise.all([
+    getDonateOverview(user?.id ?? null),
+    user ? listMyDonations(user.id) : Promise.resolve([]),
+    user ? listMyPledges(user.id) : Promise.resolve([]),
+    getMonthlySupporters(),
+  ]);
+  // "Pay this month's gift" opens the form locked to that pledge.
+  const paying = pledges.find((p) => p.id === pledgeId && !p.waitingApproval) ?? null;
 
   if (!o.enabled) return <FeatureOffNotice title="Donations are paused">The community fund isn&apos;t taking donations right now. Please check back soon.</FeatureOffNotice>;
 
@@ -39,7 +48,21 @@ export default async function DonatePage({ searchParams }: { searchParams: Promi
         ))}
       </div>
 
-      <DonateForm campaigns={o.campaigns} instructions={o.instructions} generalVerifiedOnly={o.generalVerifiedOnly} viewer={o.viewer} initialCampaign={campaign ?? null} />
+      {monthlySupporters > 0 && (
+        <p className="font-sans text-[12px] text-bk-body mb-4">{monthlySupporters} {monthlySupporters === 1 ? "person gives" : "people give"} to the fund every month.</p>
+      )}
+
+      {pledges.length > 0 && <PledgesPanel pledges={pledges} payingId={paying?.id ?? null} />}
+
+      <DonateForm
+        key={paying?.id ?? "new"}
+        campaigns={o.campaigns}
+        instructions={o.instructions}
+        generalVerifiedOnly={o.generalVerifiedOnly}
+        viewer={o.viewer}
+        initialCampaign={campaign ?? null}
+        pledge={paying ? { id: paying.id, amount: paying.amount, currency: paying.currency, campaignId: paying.campaignId } : null}
+      />
 
       {mine.length > 0 && (
         <section className="mt-10" aria-label="Your donations">

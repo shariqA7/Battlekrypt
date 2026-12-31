@@ -98,6 +98,7 @@ export const ADMIN_SUBTABS: Record<string, AdminSubTab[]> = {
     { href: "/admin/approvals/challenges", label: "Challenge review", icon: "review", countKey: "challengeReview" },
     { href: "/admin/approvals/disputes", label: "Disputes", icon: "disputes", countKey: "challengeDisputes" },
     { href: "/admin/approvals/payment-disputes", label: "Payment disputes", icon: "disputes", countKey: "paymentDisputes" },
+    { href: "/admin/approvals/marketplace", label: "Marketplace", icon: "review" },
     { href: "/admin/approvals/reports", label: "Reports & flags", icon: "reports", countKey: "challengeIntegrity" },
     { href: "/admin/approvals/consent", label: "Parental consent", icon: "consent", countKey: "consent" },
     { href: "/admin/approvals/suggested-rules", label: "Suggested rules", icon: "rules" },
@@ -110,6 +111,7 @@ export const ADMIN_SUBTABS: Record<string, AdminSubTab[]> = {
     { href: "/admin/settings/tiers", label: "Competitive tiers", icon: "tiers" },
     { href: "/admin/settings/plans", label: "Plans & ads", icon: "plans" },
     { href: "/admin/settings/billing", label: "Billing", icon: "payments" },
+    { href: "/admin/settings/marketplace", label: "Marketplace", icon: "settings" },
     { href: "/admin/settings/features", label: "Features", icon: "settings" },
   ],
 };

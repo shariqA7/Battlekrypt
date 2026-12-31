@@ -165,8 +165,9 @@ const FREE_DEFAULTS: LimitsByAudience = {
     maxImportScansPerMonth: 0,
   },
   club: {
+    // A free club fields ONE team in ONE game. More teams (or more games) need a paid club plan.
     maxEntriesPerGame: 1,
-    maxGames: 2,
+    maxGames: 1,
     maxPlayersPerTeam: 6,
     maxSubstitutesPerTeam: 0,
     canSetCoach: false,

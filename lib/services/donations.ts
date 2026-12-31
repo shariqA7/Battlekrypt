@@ -16,6 +16,7 @@ import { getFeatureFlags } from "@/lib/services/feature-flags";
 import { notify } from "@/lib/services/notifications";
 import { findProofMatches, queueProofCheck } from "@/lib/services/proof-fingerprints";
 import { REFERENCE_REQUIRED_MESSAGE, parseReference } from "@/lib/proof-match";
+import { canStartPledge, createPledgeFromDonation, resolvePledgeForPayment, settlePledgeAfterReview } from "@/lib/services/donation-pledges";
 
 export const MAX_DONATION = 10_000_000;
 export const DONATIONS_PER_DAY = 5;
@@ -210,7 +211,7 @@ export async function listMyDonations(userId: string) {
 
 // ---------- giving ----------
 
-export async function createDonation(input: {
+async function createDonationBase(input: {
   userId: string;
   campaignId?: unknown;
   amount: unknown;
@@ -328,6 +329,9 @@ export async function reviewDonation(input: { adminId: string; donationId: strin
   });
   if (!claimed) return { error: "not_pending" };
 
+  // A payment on a monthly pledge moves the pledge on (or ends it if its very first gift was refused).
+  await settlePledgeAfterReview(d.id, d.pledgeId, input.approve, now);
+
   await notify(d.userId, {
     type: "donation",
     title: input.approve ? "Thank you for your donation" : "Your donation wasn't approved",
@@ -437,4 +441,36 @@ export async function getFundSupportFor(organizerId: string) {
     items: rows.slice(0, 5).map((r) => ({ id: r.id, amount: num(r.amount), currency: r.currency, purpose: r.purpose, tournament: r.tournament?.name ?? "", at: r.createdAt.toISOString() })),
     count: rows.length,
   };
+}
+
+/**
+ * Give to the fund. Two optional extras for a monthly gift:
+ *   recurring: true   this gift is the first of a monthly pledge (the donor is reminded each month)
+ *   pledgeId          this gift is one month's payment on an existing pledge (amount, currency and campaign come from it)
+ */
+export async function createDonation(
+  input: Parameters<typeof createDonationBase>[0] & { pledgeId?: unknown; recurring?: unknown }
+): Promise<DonationError | { data: { id: string } }> {
+  let base: Parameters<typeof createDonationBase>[0] = input;
+  let pledgeId: string | null = null;
+
+  if (input.pledgeId) {
+    const r = await resolvePledgeForPayment(input.userId, String(input.pledgeId));
+    if ("error" in r) return r;
+    pledgeId = r.pledge.id;
+    base = { ...input, amount: r.pledge.amount, currency: r.pledge.currency, campaignId: r.pledge.campaignId ?? undefined, anonymous: r.pledge.anonymous };
+  } else if (input.recurring === true) {
+    const ok = await canStartPledge(input.userId);
+    if ("error" in ok) return ok;
+  }
+
+  const result = await createDonationBase(base);
+  if ("error" in result) return result;
+
+  if (pledgeId) {
+    await prisma.donation.update({ where: { id: result.data.id }, data: { pledgeId } });
+  } else if (input.recurring === true) {
+    await createPledgeFromDonation(result.data.id);
+  }
+  return result;
 }
