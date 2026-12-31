@@ -36,21 +36,21 @@ export default function SocialLogin({
   }
 
   const btn =
-    "w-14 h-14 rounded-xl bg-bk-primary text-bk-on-primary flex items-center justify-center transition-all hover:opacity-90 hover:-translate-y-px active:translate-y-0 disabled:opacity-50";
+    "w-14 h-14 rounded-xl bg-white flex items-center justify-center transition-all hover:opacity-90 hover:-translate-y-px active:translate-y-0 disabled:opacity-50";
 
   return (
     <div className="flex items-center justify-center gap-3" role="group" aria-label="Sign in with">
-      {/* Google: white tile (its own brand background) with the logo filling it, no inner box. */}
-      <button type="button" className={`${btn} !bg-white`} onClick={() => start("google")} disabled={busy !== null} aria-label="Continue with Google">
+      {/* Every provider gets the same white tile, with its logo in its own brand colour. */}
+      <button type="button" className={btn} onClick={() => start("google")} disabled={busy !== null} aria-label="Continue with Google">
         <GoogleIcon size={36} />
       </button>
       {/* Discord: the logo in Discord's own purple (blurple, #5865F2). */}
-      <button type="button" className={`${btn} !text-[#5865F2]`} onClick={() => start("discord")} disabled={busy !== null} aria-label="Continue with Discord">
+      <button type="button" className={`${btn} text-[#5865F2]`} onClick={() => start("discord")} disabled={busy !== null} aria-label="Continue with Discord">
         <DiscordIcon size={32} />
       </button>
       {twitchEnabled && (
-        <button type="button" className={btn} onClick={() => start("twitch")} disabled={busy !== null} aria-label="Continue with Twitch">
-          <TwitchIcon size={22} />
+        <button type="button" className={`${btn} text-[#9146FF]`} onClick={() => start("twitch")} disabled={busy !== null} aria-label="Continue with Twitch">
+          <TwitchIcon size={28} />
         </button>
       )}
     </div>
