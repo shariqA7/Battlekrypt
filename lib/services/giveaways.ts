@@ -195,7 +195,7 @@ export async function createGiveaway(actor: Actor, host: "platform" | "organizer
     organizerId = org.id;
     if (input.tournamentId) {
       const t = await prisma.tournament.findFirst({ where: { id: String(input.tournamentId), organizerId: org.id }, select: { id: true } });
-      if (!t) return bad("Pick one of your own tournaments.");
+      if (!t) return bad("Pick one of your own events.");
       tournamentId = t.id;
     }
     status = prizeValueUsd !== null && prizeValueUsd > settings.reviewAboveUsd ? "pending_review" : "active";
@@ -203,7 +203,7 @@ export async function createGiveaway(actor: Actor, host: "platform" | "organizer
   } else {
     if (input.tournamentId) {
       const t = await prisma.tournament.findUnique({ where: { id: String(input.tournamentId) }, select: { id: true } });
-      if (!t) return bad("That tournament doesn't exist.");
+      if (!t) return bad("That event doesn't exist.");
       tournamentId = t.id;
     }
     if (typeof input.verifiedOnly === "boolean") verifiedOnly = input.verifiedOnly;

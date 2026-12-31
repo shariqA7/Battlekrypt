@@ -44,7 +44,7 @@ export default async function OrganizerAnalyticsPage({ searchParams }: { searchP
   const s = a.summary;
 
   return (
-    <main className="flex-1 px-5 sm:px-6 py-10 max-w-4xl mx-auto w-full">
+    <main className="bk-glass-page flex-1 px-5 sm:px-6 py-10 max-w-4xl mx-auto w-full">
       <Link href="/organizer/dashboard" className="font-sans text-[12px] text-bk-gold-light hover:underline">← Dashboard</Link>
       <div className="mt-3 mb-2"><SectionHeading>Analytics</SectionHeading></div>
       <p className="font-sans text-[13px] text-bk-body pl-[19px] mb-5">

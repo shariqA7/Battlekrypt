@@ -100,7 +100,7 @@ export function ctaFor(tournament: { status: string; maxTeams: number; waitlistE
       // Every seat is taken: with the waiting list on, a team can still queue for the next one.
       return tournament.waitlistEnabled ? { kind: "join", label: "Join the waiting list" } : { kind: "closed", label: "Full" };
     }
-    return { kind: "join", label: "Enter now" };
+    return { kind: "join", label: "Join now" };
   }
   if (tournament.status === "registration_closed") return { kind: "closed", label: "Registration closed" };
   if (tournament.status === "in_progress") return { kind: "closed", label: "Live now" };

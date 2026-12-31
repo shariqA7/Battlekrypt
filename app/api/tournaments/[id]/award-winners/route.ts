@@ -21,9 +21,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const result = await assignAwardWinners({ organizerId: auth.organizerProfile.id, tournamentId: id, assignments });
   if ("error" in result) {
     const map: Record<string, { status: number; message: string }> = {
-      not_found: { status: 404, message: "Tournament not found." },
-      forbidden: { status: 403, message: "You don't own this tournament." },
-      not_completed: { status: 409, message: "You can pick award winners once the tournament is completed." },
+      not_found: { status: 404, message: "Event not found." },
+      forbidden: { status: 403, message: "You don't own this event." },
+      not_completed: { status: 409, message: "You can pick award winners once the event is completed." },
     };
     const m = map[result.error ?? ""] ?? { status: 400, message: "message" in result && result.message ? result.message : "Invalid request." };
     return NextResponse.json({ error: { code: result.error, message: "message" in result && result.message ? result.message : m.message } }, { status: m.status });

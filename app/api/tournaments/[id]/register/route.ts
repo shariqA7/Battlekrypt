@@ -68,26 +68,26 @@ export async function POST(
   });
 
   const errorMap: Record<string, { status: number; message: string }> = {
-    not_found: { status: 404, message: "Tournament not found." },
-    registration_closed: { status: 409, message: "Registration is not open for this tournament." },
-    full: { status: 409, message: "This tournament is full." },
-    already_registered: { status: 409, message: "You're already registered for this tournament." },
+    not_found: { status: 404, message: "Event not found." },
+    registration_closed: { status: 409, message: "Registration is not open for this event." },
+    full: { status: 409, message: "This event is full." },
+    already_registered: { status: 409, message: "You're already registered for this event." },
     rejoin_cooldown: { status: 409, message: "You recently cancelled this session, so you can join again in a little while. Please try again shortly." },
     organizer_paused: { status: 409, message: "This organizer's paid registrations are paused while an admin reviews player reports." },
     conditions_not_met: { status: 400, message: "Confirm every entry condition first." },
-    payment_proof_required: { status: 400, message: "Payment proof is required for a paid tournament." },
+    payment_proof_required: { status: 400, message: "Payment proof is required for a paid event." },
     invalid_payment_proof: { status: 400, message: "That payment proof isn't valid. Upload the screenshot again." },
     payment_reference_required: { status: 400, message: REFERENCE_REQUIRED_MESSAGE },
     consent_required: { status: 403, message: "A parent or guardian needs to approve this account before it can join." },
     guardian_payout_required: { status: 403, message: "A parent or guardian needs to add where prizes are paid first." },
-    age_restricted: { status: 403, message: "This tournament has a minimum age you don't meet." },
+    age_restricted: { status: 403, message: "This event has a minimum age you don't meet." },
     birth_date_required: { status: 403, message: "Add your date of birth in Profile settings first." },
-    tier_gate: { status: 403, message: "Doesn't meet this tournament's competitive tier requirement." },
-    institution_required: { status: 403, message: "This tournament is for verified students only." },
-    institution_id_required: { status: 403, message: "Add your student ID in your profile to enter this tournament." },
+    tier_gate: { status: 403, message: "Doesn't meet this event's competitive tier requirement." },
+    institution_required: { status: 403, message: "This event is for verified students only." },
+    institution_id_required: { status: 403, message: "Add your student ID in your profile to enter this event." },
     institution_id_expired: { status: 403, message: "Your student ID has expired. Add your new ID in your profile." },
     institution_mixed_team: { status: 400, message: "All players in a team must belong to the same institute." },
-    institution_quota_full: { status: 409, message: "Your institute has no entries left in this tournament." },
+    institution_quota_full: { status: 409, message: "Your institute has no entries left in this event." },
   };
 
   if (result.error) {

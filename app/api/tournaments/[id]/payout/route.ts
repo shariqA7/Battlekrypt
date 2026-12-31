@@ -16,10 +16,10 @@ export async function POST(
   const result = await markPayoutConfirmed(id, auth.organizerProfile.userId);
 
   const errorMap: Record<string, { status: number; message: string }> = {
-    not_found: { status: 404, message: "Tournament not found." },
-    forbidden: { status: 403, message: "You don't own this tournament." },
-    not_completed: { status: 409, message: "Only completed tournaments can confirm payout." },
-    no_prize_pool: { status: 409, message: "This tournament has no prizes to distribute." },
+    not_found: { status: 404, message: "Event not found." },
+    forbidden: { status: 403, message: "You don't own this event." },
+    not_completed: { status: 409, message: "Only completed events can confirm payout." },
+    no_prize_pool: { status: 409, message: "This event has no prizes to distribute." },
     awards_unassigned: { status: 409, message: "Pick a winner for every special award first." },
   };
 

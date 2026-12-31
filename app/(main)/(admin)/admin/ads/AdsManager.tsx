@@ -172,13 +172,13 @@ export default function AdsManager({ adsEnabled, adsense, euConsentReady, campai
           <div className="grid sm:grid-cols-2 gap-x-4">
             <div className="sm:col-span-2"><label className={label}>Publisher ID</label><input className={field} value={as.adsenseClientId} onChange={(e) => setAs({ ...as, adsenseClientId: e.target.value })} placeholder="ca-pub-1234567890123456" /></div>
             <div><label className={label}>Ad unit: browse pages</label><input className={field} value={as.adsenseSlotBrowse} onChange={(e) => setAs({ ...as, adsenseSlotBrowse: e.target.value })} inputMode="numeric" /></div>
-            <div><label className={label}>Ad unit: tournament page</label><input className={field} value={as.adsenseSlotTournament} onChange={(e) => setAs({ ...as, adsenseSlotTournament: e.target.value })} inputMode="numeric" /></div>
+            <div><label className={label}>Ad unit: event page</label><input className={field} value={as.adsenseSlotTournament} onChange={(e) => setAs({ ...as, adsenseSlotTournament: e.target.value })} inputMode="numeric" /></div>
             <div><label className={label}>Ad unit: dashboards</label><input className={field} value={as.adsenseSlotDashboard} onChange={(e) => setAs({ ...as, adsenseSlotDashboard: e.target.value })} inputMode="numeric" /></div>
           </div>
           <p className={label + " mt-6"}>Monetag (in-page push or vignette banner)</p>
           <p className="font-sans text-[12px] text-bk-muted mb-1">
             Create a zone in your Monetag account, then copy the zone ID and the https address in the tag&apos;s src. It shows only on
-            browse and tournament pages, never on join/payment, login or dashboards. Leave empty to keep it off. Name Monetag in your Privacy Policy.
+            browse and event pages, never on join/payment, login or dashboards. Leave empty to keep it off. Name Monetag in your Privacy Policy.
           </p>
           <div className="grid sm:grid-cols-2 gap-x-4">
             <div><label className={label}>Zone ID</label><input className={field} value={as.monetagZoneId} onChange={(e) => setAs({ ...as, monetagZoneId: e.target.value })} inputMode="numeric" /></div>

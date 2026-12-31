@@ -26,7 +26,7 @@ export const KIND_LABEL: Record<ChangeKindT, string> = {
 };
 
 export const LOCK_NOTICE =
-  "Players have already registered for this paid or prized event, so this can't be changed directly. Ask an admin from the tournament page.";
+  "Players have already registered for this paid or prized event, so this can't be changed directly. Ask an admin from the event page.";
 
 export async function getLockState(tournamentId: string) {
   const [t, flags] = await Promise.all([
@@ -89,7 +89,7 @@ export async function createChangeRequest(input: {
     // The organizer sends the WHOLE new prize structure (pool, places, awards);
     // an admin approving it replaces the old one.
     if (!lock.locked) {
-      return { error: "validation_error" as const, message: "The prize pool isn't locked for this event, so you can change it directly by editing the tournament." };
+      return { error: "validation_error" as const, message: "The prize pool isn't locked for this event, so you can change it directly by editing the event." };
     }
     const ps = input.prizeStructure;
     const amount = Number(ps?.amount);

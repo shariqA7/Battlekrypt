@@ -21,7 +21,7 @@ const SLOTS: { key: AssetKey; title: string; hint: string; preview: "logo-dark" 
   { key: "logoUrl", title: "Logo for dark backgrounds", hint: "Horizontal logo (mark + wordmark). Used in the header, footer and sign-in pages on the dark theme. If it is the only logo uploaded, it is used on the light theme too.", preview: "logo-dark" },
   { key: "logoLightUrl", title: "Logo for light backgrounds", hint: "Same logo, made for the light theme. Leave empty to reuse the dark-background logo.", preview: "logo-light" },
   { key: "shareImageUrl", title: "Default share image (1200 × 630)", hint: "Shown when a link to the site is shared on WhatsApp, Discord, X and similar. Use exactly 1200 × 630 px.", preview: "wide" },
-  { key: "defaultBannerUrl", title: "Default tournament banner", hint: "Shown on tournaments whose organizer did not upload a banner.", preview: "wide" },
+  { key: "defaultBannerUrl", title: "Default event banner", hint: "Shown on events whose organizer did not upload a banner.", preview: "wide" },
   { key: "defaultAvatarUrl", title: "Default player avatar (dark theme)", hint: "Shown for players without a photo. Square image; it is shown in a circle. If it is the only avatar uploaded, it is used on the light theme too. Empty = built-in gold silhouette.", preview: "round" },
   { key: "defaultAvatarLightUrl", title: "Default player avatar (light theme)", hint: "Same avatar, made for the light theme. Leave empty to reuse the dark-theme avatar.", preview: "round-light" },
   { key: "defaultOrgLogoUrl", title: "Default organizer logo (dark theme)", hint: "Shown for organizers without a logo. Square, 512 px. If it is the only one uploaded, it is used on the light theme too. Empty = built-in gold building.", preview: "square" },

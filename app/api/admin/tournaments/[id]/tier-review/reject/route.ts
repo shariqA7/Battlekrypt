@@ -15,13 +15,13 @@ export async function POST(
 
   if (result.error === "not_found") {
     return NextResponse.json(
-      { error: { code: "not_found", message: "Tournament not found." } },
+      { error: { code: "not_found", message: "Event not found." } },
       { status: 404 }
     );
   }
   if (result.error === "not_pending") {
     return NextResponse.json(
-      { error: { code: "not_pending", message: "This tournament isn't awaiting tier review." } },
+      { error: { code: "not_pending", message: "This event isn't awaiting tier review." } },
       { status: 409 }
     );
   }

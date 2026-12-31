@@ -18,13 +18,14 @@ export async function submitFeedback(input: { userId: string | null; kind: unkno
   return { data: row };
 }
 
-export type FeedbackFilter = { status?: string | null; kind?: string | null };
+export type FeedbackFilter = { status?: string | string[] | null; kind?: string | string[] | null };
 
 export async function listFeedbackForAdmin(filter: FeedbackFilter = {}, take = 100) {
-  const status = FEEDBACK_STATUSES.includes(filter.status as FeedbackStatusT) ? (filter.status as FeedbackStatusT) : undefined;
-  const kind = FEEDBACK_KINDS.includes(filter.kind as FeedbackKindT) ? (filter.kind as FeedbackKindT) : undefined;
+  const many = (v?: string | string[] | null) => (Array.isArray(v) ? v : v ? [v] : []);
+  const status = many(filter.status).filter((s): s is FeedbackStatusT => FEEDBACK_STATUSES.includes(s as FeedbackStatusT));
+  const kind = many(filter.kind).filter((k): k is FeedbackKindT => FEEDBACK_KINDS.includes(k as FeedbackKindT));
   const rows = await prisma.feedback.findMany({
-    where: { ...(status ? { status } : {}), ...(kind ? { kind } : {}) },
+    where: { ...(status.length ? { status: { in: status } } : {}), ...(kind.length ? { kind: { in: kind } } : {}) },
     orderBy: { createdAt: "desc" },
     take: Math.min(Math.max(take, 1), 200),
   });

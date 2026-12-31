@@ -94,7 +94,7 @@ export default function SeatsFields({
               <div>
                 <label className={labelClass} htmlFor="seat-first">First room starts (optional)</label>
                 <input id="seat-first" type="datetime-local" value={value.firstStart} onChange={(e) => set({ firstStart: e.target.value })} className={inputClass} />
-                <p className="font-sans text-[11px] text-bk-muted mt-1">Leave empty to start when the tournament does.</p>
+                <p className="font-sans text-[11px] text-bk-muted mt-1">Leave empty to start when the event does.</p>
               </div>
               <div>
                 <label className={labelClass} htmlFor="seat-gap">Minutes between rooms</label>
@@ -176,7 +176,7 @@ export default function SeatsFields({
 
       <fieldset className="mt-5">
         <legend className={`${labelClass} mt-0`}>Rejoining after a cancellation</legend>
-        <p className="font-sans text-[12px] text-bk-muted mb-2">The default suits most tournaments. Change it only if you want something different.</p>
+        <p className="font-sans text-[12px] text-bk-muted mb-2">The default suits most events. Change it only if you want something different.</p>
         <div className="max-w-[260px]">
           <div>
             <label className={labelClass} htmlFor="seat-rejoin">Wait before rejoining (hours)<InfoTip text="After a cancellation that cost the player nothing (a full refund or a free entry), they cannot join this session or series again for this many hours. This is to stop people joining and cancelling over and over to hold seats. It never lasts longer than the time left before the start, and always ends at least 1 hour before it, so they can still rejoin. A half refund, no refund, a missed session, or you cancelling never causes a wait, and leaving is never blocked. Use 0 for no wait. Default: 2." /></label>

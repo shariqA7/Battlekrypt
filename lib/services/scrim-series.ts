@@ -399,9 +399,9 @@ export { nextSessionIdsBySeries } from "@/lib/services/series-browse";
 // ------------------------------------------------------------
 // Admin
 // ------------------------------------------------------------
-export async function listSeriesForAdmin(status?: string | null, now = new Date()) {
+export async function listSeriesForAdmin(status?: string | string[] | null, now = new Date()) {
   const rows = await prisma.scrimSeries.findMany({
-    where: status === "active" || status === "paused" || status === "ended" ? { status } : {},
+    where: status?.length ? { status: { in: (Array.isArray(status) ? status : [status]).filter((s): s is "active" | "paused" | "ended" => ["active", "paused", "ended"].includes(s)) } } : {},
     orderBy: { createdAt: "desc" }, take: 200,
     include: { organizer: { select: { orgName: true } }, game: { select: { name: true } }, _count: { select: { sessions: true } } },
   });

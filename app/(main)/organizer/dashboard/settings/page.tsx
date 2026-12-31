@@ -17,7 +17,7 @@ export default async function OrganizerSettingsPage() {
   if (!organizerProfile) redirect("/organizer/onboard");
 
   return (
-    <main className="flex-1 px-5 sm:px-6 py-10 max-w-lg mx-auto w-full">
+    <main className="bk-glass-page flex-1 px-5 sm:px-6 py-10 max-w-lg mx-auto w-full">
       <SectionHeading className="mb-3">Profile settings</SectionHeading>
       <p className="font-sans text-bk-body text-[13px] mb-6 pl-[19px]">
         Shown on your public organizer page — social links let players find

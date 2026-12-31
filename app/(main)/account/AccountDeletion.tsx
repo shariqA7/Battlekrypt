@@ -50,7 +50,7 @@ export default function AccountDeletion(props: Props) {
     <div className="space-y-4">
       <div className="font-sans text-[13px] text-bk-body space-y-2">
         <p>Deleting your account removes your name, contact details, birth date, payout details, ID photos and uploaded files, and signs you out for good. You get 14 days to change your mind.</p>
-        <p>We keep what we are required to keep, such as payment and invoice records, but without your name. Your tournament results and ratings stay under &quot;Deleted player&quot;. This can&apos;t be undone after the 14 days.</p>
+        <p>We keep what we are required to keep, such as payment and invoice records, but without your name. Your event results and ratings stay under &quot;Deleted player&quot;. This can&apos;t be undone after the 14 days.</p>
       </div>
 
       {blockers.length > 0 ? (

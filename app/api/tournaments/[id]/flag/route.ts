@@ -35,7 +35,7 @@ export async function POST(
   const result = await flagTournament(id, user.id, body.reason);
   if (result.error === "not_found") {
     return NextResponse.json(
-      { error: { code: "not_found", message: "Tournament not found." } },
+      { error: { code: "not_found", message: "Event not found." } },
       { status: 404 }
     );
   }

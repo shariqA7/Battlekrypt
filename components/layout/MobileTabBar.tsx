@@ -18,7 +18,7 @@ const TABS: { label: string; href: string; icon: ReactElement; match: (p: string
     icon: svg(<path {...stroke} d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5V11z" />),
   },
   {
-    label: "Tournaments", href: "/tournaments", match: (p) => p.startsWith("/tournaments"),
+    label: "Events", href: "/tournaments", match: (p) => p.startsWith("/tournaments"),
     icon: svg(<><path {...stroke} d="M8 4h8v5a4 4 0 0 1-8 0V4z" /><path {...stroke} d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7" /></>),
   },
   {

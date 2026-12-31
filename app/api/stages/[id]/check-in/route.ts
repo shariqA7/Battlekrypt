@@ -18,7 +18,7 @@ async function authedPlayer() {
   if (banned) return { response: banned } as const;
   const player = await prisma.playerProfile.findUnique({ where: { userId: user.id } });
   if (!player) {
-    return { response: NextResponse.json({ error: { code: "not_registered", message: "You're not registered for this tournament." } }, { status: 403 }) } as const;
+    return { response: NextResponse.json({ error: { code: "not_registered", message: "You're not registered for this event." } }, { status: 403 }) } as const;
   }
   return { player } as const;
 }

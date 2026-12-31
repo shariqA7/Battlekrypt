@@ -36,8 +36,8 @@ export default function VoteWidget({ tournamentId }: { tournamentId: string }) {
       if (!res.ok) {
         setError(
           json.error?.code === "not_joined"
-            ? "Only players who joined can rate this tournament."
-            : "Sign in as a player to rate this tournament."
+            ? "Only players who joined can rate this event."
+            : "Sign in as a player to rate this event."
         );
         return;
       }

@@ -19,7 +19,7 @@ export default function RefundPolicyNote({
       <p className="font-sans text-[13px] text-bk-heading">{describeRefundPolicy(policy, cutoffHours)}</p>
       {payWindowMinutes ? (
         <p className="font-sans text-[12px] text-bk-muted mt-1.5">
-          If the tournament is full and you join the waiting list, you pay nothing until a seat opens for you, then you have {payWindowMinutes} minutes to pay.
+          If the event is full and you join the waiting list, you pay nothing until a seat opens for you, then you have {payWindowMinutes} minutes to pay.
         </p>
       ) : null}
     </div>

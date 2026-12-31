@@ -17,7 +17,7 @@ export const WITHDRAW_MESSAGES: Record<WithdrawError, [number, string]> = {
   not_found: [404, "Entry not found."],
   forbidden: [403, "Only the person who entered can withdraw this entry."],
   not_active: [409, "This entry isn't active, so there is nothing to withdraw."],
-  closed: [409, "This tournament has already started or ended. Contact the organizer."],
+  closed: [409, "This event has already started or ended. Contact the organizer."],
   started: [409, "Your room has already started, so it's too late to withdraw. Contact the organizer."],
 };
 

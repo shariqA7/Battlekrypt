@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   if ("error" in result) {
     const map: Record<string, { status: number; message: string }> = {
       feature_off: { status: 403, message: "Reports are switched off on this site." },
-      not_found: { status: 404, message: "Tournament not found." },
+      not_found: { status: 404, message: "Event not found." },
       forbidden: { status: 403, message: "Only players who took part in this event can report it." },
       rate_limited: { status: 429, message: "You've sent several reports today. Try again tomorrow." },
       already_reported: { status: 409, message: "You already have an open report for this event." },

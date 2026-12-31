@@ -80,7 +80,7 @@ export async function DELETE() {
           error: {
             code: "in_use",
             message:
-              "You can't remove your student ID while you're entered in a tournament that uses it. Remove it once those tournaments are over.",
+              "You can't remove your student ID while you're entered in an event that uses it. Remove it once those events are over.",
             entries: result.entries,
           },
         },

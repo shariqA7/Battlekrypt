@@ -1,3 +1,5 @@
+import { pick } from "@/lib/pick";
+import FilterBar from "@/components/ui/FilterBar";
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin-page";
 import { listBookingsForAdmin, listSeriesForAdmin } from "@/lib/services/scrim-series";
@@ -8,9 +10,8 @@ import SeriesAdminActions from "./SeriesAdminActions";
 export default async function AdminSeriesPage({ searchParams }: { searchParams: Promise<{ status?: string; series?: string }> }) {
   await requireAdminPage("series");
   const sp = await searchParams;
-  const status = ["active", "paused", "ended"].includes(sp.status ?? "") ? sp.status! : "";
-  const [items, bookings] = await Promise.all([listSeriesForAdmin(status || null), sp.series ? listBookingsForAdmin(sp.series) : Promise.resolve(null)]);
-  const chip = (active: boolean) => `font-sans text-[12px] px-3 py-1.5 border ${active ? "border-bk-gold-from text-bk-gold-light" : "border-bk-border text-bk-body hover:text-bk-heading"}`;
+  const status = pick(sp.status, ["active", "paused", "ended"]);
+  const [items, bookings] = await Promise.all([listSeriesForAdmin(status), sp.series ? listBookingsForAdmin(sp.series) : Promise.resolve(null)]);
   const money = (n: number, c: string | null) => (c ? formatMoney(n, c) : "free");
 
   return (
@@ -21,11 +22,11 @@ export default async function AdminSeriesPage({ searchParams }: { searchParams: 
           Every recurring scrim series on the platform. Pause or end one if there is a problem (the organizer is told). Open a series to see its bookings.
         </p>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {[["", "All"], ["active", "Running"], ["paused", "Paused"], ["ended", "Ended"]].map(([k, l]) => (
-          <Link key={k} href={k ? `/admin/series?status=${k}` : "/admin/series"} className={chip(status === k)}>{l}</Link>
-        ))}
-      </div>
+      <FilterBar
+        showSearch={false}
+        className=""
+        filters={[{ key: "status", label: "Status", options: [{ value: "active", label: "Running" }, { value: "paused", label: "Paused" }, { value: "ended", label: "Ended" }] }]}
+      />
 
       {items.length === 0 && <p className="font-sans text-[13px] text-bk-muted">No series here.</p>}
       <div className="space-y-3">

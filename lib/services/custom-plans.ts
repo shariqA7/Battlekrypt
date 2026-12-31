@@ -39,9 +39,9 @@ export async function countOpenCustomRequests() {
   return prisma.customPlanRequest.count({ where: { status: "open" } });
 }
 
-export async function listCustomRequestsForAdmin(status?: string | null) {
+export async function listCustomRequestsForAdmin(status?: string | string[] | null) {
   const rows = await prisma.customPlanRequest.findMany({
-    where: status === "open" || status === "quoted" || status === "closed" ? { status } : {},
+    where: status?.length ? { status: { in: (Array.isArray(status) ? status : [status]).filter((s): s is "open" | "quoted" | "closed" => ["open", "quoted", "closed"].includes(s)) } } : {},
     orderBy: { createdAt: "desc" }, take: 200,
   });
   const userIds = [...new Set(rows.map((r) => r.userId))];

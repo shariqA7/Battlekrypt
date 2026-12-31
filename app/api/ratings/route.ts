@@ -7,7 +7,7 @@ import { rateOrganizer } from "@/lib/services/organizer-ratings";
 
 const MESSAGES: Record<string, { status: number; message: string }> = {
   feature_off: { status: 403, message: "Ratings are switched off on this site." },
-  not_found: { status: 404, message: "Tournament not found." },
+  not_found: { status: 404, message: "Event not found." },
   forbidden: { status: 403, message: "Only players who took part in a completed event can rate its organizer." },
   rate_limited: { status: 429, message: "You've sent a lot of ratings today. Try again tomorrow." },
 };

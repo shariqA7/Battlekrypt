@@ -150,7 +150,7 @@ export default async function ManageTournamentPage({
 
   return (
     <>
-      <main className="flex-1 px-4 sm:px-6 py-8 sm:py-10 max-w-3xl mx-auto w-full">
+      <main className="bk-glass-page flex-1 px-4 sm:px-6 py-8 sm:py-10 max-w-3xl mx-auto w-full">
         <ButtonLink href="/organizer/dashboard" variant="ghost" size="sm" className="mb-3 -ml-3">
           ← Dashboard
         </ButtonLink>
@@ -185,7 +185,7 @@ export default async function ManageTournamentPage({
         <div className="flex flex-wrap items-center gap-2 mb-8">
           {tournament.status === "draft" && (
             <ButtonLink href={`/organizer/dashboard/tournaments/${id}/edit`} variant="outline" size="sm">
-              Edit tournament
+              Edit event
             </ButtonLink>
           )}
           <SaveAsTemplateButton tournamentId={id} />

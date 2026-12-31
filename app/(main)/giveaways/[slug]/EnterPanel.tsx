@@ -47,7 +47,7 @@ export default function EnterPanel({
           <p className="font-sans text-[12px] text-bk-body mt-1">Verified means being on a paid plan (player, organizer or club). <Link href="/plans" className="text-bk-gold-light underline">Get verified first</Link>, then come back to enter.</p>
         </>
       )}
-      {r === "tournament_required" && <p className="font-sans text-[13px] text-bk-body">Only players who took part in {tournament ? <Link href={`/tournaments/${tournament.slug}`} className="underline">{tournament.name}</Link> : "the linked tournament"} can enter.</p>}
+      {r === "tournament_required" && <p className="font-sans text-[13px] text-bk-body">Only players who took part in {tournament ? <Link href={`/tournaments/${tournament.slug}`} className="underline">{tournament.name}</Link> : "the linked event"} can enter.</p>}
       {r === "age_restricted" && <p className="font-sans text-[13px] text-bk-body">Cash prizes are for players 18 and over. Make sure your age is on your <Link href="/dashboard/profile" className="text-bk-gold-light underline">profile</Link>.</p>}
       {r === "host" && <p className="font-sans text-[13px] text-bk-muted">You run or help run this giveaway, so you can&apos;t enter it.</p>}
       {r === "closed" && <p className="font-sans text-[13px] text-bk-muted">Entries are closed. Winners will be drawn soon.</p>}

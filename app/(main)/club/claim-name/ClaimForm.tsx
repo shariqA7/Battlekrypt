@@ -48,7 +48,7 @@ export default function ClaimForm() {
         value={explanation}
         onChange={(e) => setExplanation(e.target.value)}
         className={`${input} py-2 mb-4`}
-        placeholder="Your organization or team, since when you've used the name, where it appears (website, socials, past tournaments)…"
+        placeholder="Your organization or team, since when you've used the name, where it appears (website, socials, past events)…"
       />
 
       <label className={label}>Proof link (optional)</label>

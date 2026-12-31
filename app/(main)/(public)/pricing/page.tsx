@@ -42,7 +42,7 @@ export default async function PricingPage() {
       <header className="max-w-2xl mb-8">
         <h1 className="font-sans font-extrabold text-3xl text-bk-heading mb-3">Plans</h1>
         <p className="font-sans text-bk-body text-[15px]">
-          Joining tournaments, playing and your rating are always free. Paid plans add convenience:
+          Joining events, playing and your rating are always free. Paid plans add convenience:
           fewer limits, no ads and a Verified badge.
         </p>
         <nav aria-label="Jump to a section" className="mt-5 flex flex-wrap gap-2">

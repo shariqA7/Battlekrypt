@@ -43,7 +43,7 @@ async function recipients(tournamentId: string, statuses: RegStatus[]) {
 // The organizer cancelled the event (admin-approved cancellations are announced
 // by change-requests.ts, which also covers refunds).
 export function notifyTournamentCancelled(tournamentId: string) {
-  return safely("tournament cancelled", async () => {
+  return safely("event cancelled", async () => {
     const t = await prisma.tournament.findUnique({ where: { id: tournamentId }, select: { name: true, entryType: true } });
     if (!t) return;
     const regs = await recipients(tournamentId, ["pending", "approved"]);
@@ -63,7 +63,7 @@ export function notifyTournamentCancelled(tournamentId: string) {
 
 // The event moved to In progress: approved entries should go and play.
 export function notifyTournamentStarted(tournamentId: string) {
-  return safely("tournament started", async () => {
+  return safely("event started", async () => {
     const t = await prisma.tournament.findUnique({ where: { id: tournamentId }, select: { name: true } });
     if (!t) return;
     const regs = await recipients(tournamentId, ["approved"]);

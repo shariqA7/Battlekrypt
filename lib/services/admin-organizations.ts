@@ -412,7 +412,7 @@ export async function adminCreateOrganization(input: AdminCreateOrganizationInpu
     await notify(input.userId, {
       type: "organization",
       title: isInstitute ? "Your institute was created" : "Your organization was created",
-      body: `An admin set up "${orgName}" for you. You can create tournaments from your organizer dashboard.`,
+      body: `An admin set up "${orgName}" for you. You can create events from your organizer dashboard.`,
       href: "/organizer/dashboard",
     });
   }

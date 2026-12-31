@@ -297,7 +297,7 @@ export default function AdminQueues({
       {show.includes("flags") && (
       <section>
         <p className="font-sans font-medium text-bk-heading text-sm mb-3">
-          Flagged tournaments ({flags.length})
+          Flagged events ({flags.length})
         </p>
         {flags.length === 0 ? (
           <p className="text-bk-muted font-sans text-sm">Nothing flagged.</p>

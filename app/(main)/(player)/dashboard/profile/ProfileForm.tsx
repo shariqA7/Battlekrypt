@@ -219,7 +219,7 @@ export default function ProfileForm({
           <p className="font-sans text-bk-muted text-[11px] mt-1">
             {initialBirthDate
               ? "Locked once saved. Contact support to correct a mistake."
-              : "You must be 13 or over. It can't be changed after you save, and it decides which tournaments you can join."}
+              : "You must be 13 or over. It can't be changed after you save, and it decides which events you can join."}
           </p>
         </div>
         <div>

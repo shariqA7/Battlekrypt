@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatMoney } from "@/lib/money";
 import { countryName } from "@/lib/geo-data";
-import { Badge, TierBadge } from "@/components/ui/Badge";
+import { TierBadge } from "@/components/ui/Badge";
 import LocalDate from "@/components/ui/LocalDate";
 import BannerImage from "@/components/ui/BannerImage";
 
@@ -15,7 +15,9 @@ type CardTournament = {
   type: string;
   mode: string;
   status: string;
-  startAt: Date | null;
+  startAt: Date | string | null;
+  registrationCount?: number;
+  maxTeams?: number;
   competitiveTier?: string | null;
   entryType: string;
   entryFeeAmount?: unknown;
@@ -30,13 +32,16 @@ type CardTournament = {
   game: { name: string };
 };
 
-const STATUS: Record<string, { label: string; tone: "teal" | "amber" | "neutral" | "danger" } | undefined> = {
-  registration_open: { label: "Open", tone: "teal" },
-  in_progress: { label: "Live", tone: "teal" },
-  registration_closed: { label: "Closed", tone: "amber" },
-  completed: { label: "Completed", tone: "neutral" },
-  cancelled: { label: "Cancelled", tone: "danger" },
+const STATUS: Record<string, { label: string; color: string } | undefined> = {
+  published: { label: "Open", color: "bg-[#0b7a58]" },
+  registration_open: { label: "Open", color: "bg-[#0b7a58]" },
+  in_progress: { label: "Live", color: "bg-[#0b7a58]" },
+  registration_closed: { label: "Closed", color: "bg-[#9a5a00]" },
+  completed: { label: "Completed", color: "bg-black/70" },
+  cancelled: { label: "Cancelled", color: "bg-[#c62828]" },
 };
+
+const PILL = "inline-flex items-center rounded-full border border-white/25 bg-white/15 backdrop-blur-md px-3 py-1 font-sans text-[12px] font-semibold capitalize";
 
 export default function TournamentCard({ t }: { t: CardTournament }) {
   const status = STATUS[t.status];
@@ -52,45 +57,43 @@ export default function TournamentCard({ t }: { t: CardTournament }) {
     t.country ? countryName(t.country) : null,
   ].filter(Boolean);
 
+  const pills = [t.game.name, t.type, t.mode, ...tags, t.maxTeams ? `${t.registrationCount ?? 0}/${t.maxTeams} teams` : null].filter(Boolean) as string[];
+
+  // Text sits on the picture, so it stays light in both themes.
   return (
     <Link
       href={`/tournaments/${t.slug}`}
-      className="group flex h-full flex-col bg-bk-surface border border-bk-border p-4 transition-colors hover:border-bk-gold-from hover:bg-bk-surface-hover"
+      className="group relative flex h-full min-h-[440px] flex-col justify-end overflow-hidden rounded-[18px] border border-bk-border bg-[#16130b] text-white transition duration-300 hover:border-bk-gold-from hover:shadow-2xl motion-safe:hover:-translate-y-1 motion-safe:hover:scale-[1.02]"
     >
-      <div className="-mx-4 -mt-4 mb-3 h-28 overflow-hidden border-b border-bk-border-soft">
+      <div aria-hidden className="absolute inset-0 scale-125 blur-xl opacity-60">
         <BannerImage src={t.bannerUrl} className="w-full h-full" />
       </div>
-      <div className="flex flex-wrap items-center gap-2 mb-3 min-h-[24px]">
-        {t.competitiveTier && <TierBadge tier={t.competitiveTier} />}
-        {status && (
-          <Badge tone={status.tone}>
-            {t.status === "in_progress" && <span className="w-1.5 h-1.5 rounded-full bg-bk-teal" />}
-            {status.label}
-          </Badge>
-        )}
+      <div className="absolute inset-x-0 top-0 h-[210px] flex items-center pt-10 transition-transform duration-500 motion-safe:group-hover:scale-105">
+        <BannerImage src={t.bannerUrl} className="w-full aspect-video max-h-full !object-contain" />
       </div>
 
-      <h3 className="font-sans font-bold text-[17px] leading-snug text-bk-heading break-words group-hover:text-bk-gold-light">
-        {t.name}
-      </h3>
-      <p className="font-sans text-bk-muted text-xs mt-1 capitalize">
-        {t.game.name} · {t.type} · {t.mode}
-      </p>
-      {tags.length > 0 && (
-        <p className="font-sans text-bk-gold-light text-[10px] uppercase tracking-[0.8px] mt-2">{tags.join(" · ")}</p>
-      )}
+      <div className="absolute inset-x-3.5 top-3.5 flex justify-end">
+        {status && <span className={`rounded-full px-3 py-1 font-sans text-[12px] font-bold ${status.color}`}>{status.label}</span>}
+      </div>
 
-      <div className="flex-1" />
-      <div className="mt-4 pt-4 flex items-end justify-between gap-3 border-t border-bk-border-soft">
-        <div className="min-w-0">
-          <p className="font-sans text-[10px] uppercase tracking-[1.2px] text-bk-muted">Prize pool</p>
-          <p className="font-mono text-bk-gold-light text-base whitespace-nowrap">{prize ?? "—"}</p>
-        </div>
-        <div className="text-right min-w-0">
-          <p className="font-mono text-bk-body text-xs">
-            {t.startAt ? <LocalDate iso={t.startAt.toISOString()} /> : "TBA"}
+      <div className="relative mt-[190px] bg-gradient-to-b from-transparent via-black/85 to-black/95 p-4 pt-10">
+        {t.competitiveTier && <TierBadge tier={t.competitiveTier} />}
+        <h3 className="font-sans font-bold text-[18px] leading-snug break-words">{t.name}</h3>
+        <p className="font-mono text-[12px] text-white/80 mt-1">{t.startAt ? <LocalDate iso={new Date(t.startAt).toISOString()} /> : "TBA"}</p>
+        {prize && (
+          <p className="mt-3">
+            <span className="block font-sans text-[11px] text-white/80">Prize pool</span>
+            <span className="font-mono font-bold text-[22px] leading-tight text-[#f4c842]">{prize}</span>
           </p>
-          <p className="font-sans text-bk-muted text-xs">{fee}</p>
+        )}
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {pills.map((p) => (
+            <span key={p} className={PILL}>{p}</span>
+          ))}
+        </div>
+        <div className="mt-3 flex items-center justify-between border-t border-white/20 pt-2.5 font-sans text-[13px]">
+          <span className="text-white/80">Entry fee</span>
+          <span className="font-bold text-[15px]">{t.entryType === "paid" && t.entryFeeAmount ? fee : "Free"}</span>
         </div>
       </div>
     </Link>

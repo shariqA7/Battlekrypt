@@ -196,7 +196,7 @@ export default function AdminShell({
             </button>
             <Breadcrumbs />
           </div>
-          {children}
+          <div className="bk-glass-page">{children}</div>
         </div>
       </div>
 

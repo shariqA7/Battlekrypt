@@ -6,8 +6,8 @@ import type { Fail } from "@/lib/services/result-import";
 
 const MESSAGES: Record<string, [number, string]> = {
   not_found: [404, "Not found."],
-  forbidden: [403, "Only the organizer of this tournament can do that."],
-  closed: [409, "Results can't be entered for a draft or cancelled tournament."],
+  forbidden: [403, "Only the organizer of this event can do that."],
+  closed: [409, "Results can't be entered for a draft or cancelled event."],
   results_closed: [409, "This group's results are closed. Reopen them under Qualification to change a result."],
   room_cancelled: [409, "This room was cancelled, so it has no results. Reissue it first."],
   not_draft: [409, "This import is already finished."],

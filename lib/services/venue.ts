@@ -113,11 +113,11 @@ export async function selfCheckIn(
 ): Promise<Result<{ status: CheckInStatus }>> {
   const t = await prisma.tournament.findUnique({ where: { id: tournamentId } });
   if (!t) return { error: "not_found" };
-  if (t.venueType !== "lan") return { error: "not_lan", message: "This tournament has no on-site check-in." };
-  if (["completed", "cancelled"].includes(t.status)) return { error: "closed", message: "This tournament is over." };
+  if (t.venueType !== "lan") return { error: "not_lan", message: "This event has no on-site check-in." };
+  if (["completed", "cancelled"].includes(t.status)) return { error: "closed", message: "This event is over." };
 
   const reg = await findMyRegistration(tournamentId, playerId);
-  if (!reg) return { error: "not_registered", message: "You're not approved for this tournament." };
+  if (!reg) return { error: "not_registered", message: "You're not approved for this event." };
   if (reg.checkInStatus === "checked_in") return { data: { status: "checked_in" } };
   const consent = await checkConsentGate(tournamentId, playerId);
   if ("error" in consent) return { error: consent.error, message: consent.message };
@@ -170,9 +170,9 @@ export async function setCheckInStatus(
     reg.routedInstitutionId
   );
   if (!actor) return { error: "forbidden" };
-  if (reg.tournament.venueType !== "lan") return { error: "not_lan", message: "This tournament has no on-site check-in." };
+  if (reg.tournament.venueType !== "lan") return { error: "not_lan", message: "This event has no on-site check-in." };
   if (["completed", "cancelled"].includes(reg.tournament.status)) {
-    return { error: "closed", message: "This tournament is over." };
+    return { error: "closed", message: "This event is over." };
   }
 
   // Un-marking a no-show takes back the penalty it caused (which can put a

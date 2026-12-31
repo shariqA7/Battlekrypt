@@ -202,7 +202,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
               Upgrade to join
             </Link>
             <p className="font-sans text-[12px] text-bk-muted mt-2">
-              Joining challenges needs a paid plan. Tournaments stay free for everyone.
+              Joining challenges needs a paid plan. Events stay free for everyone.
             </p>
           </div>
         ) : apply ? (

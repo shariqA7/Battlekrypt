@@ -42,19 +42,19 @@ export async function POST(
 
   if (result.error === "not_found") {
     return NextResponse.json(
-      { error: { code: "not_found", message: "Tournament not found." } },
+      { error: { code: "not_found", message: "Event not found." } },
       { status: 404 }
     );
   }
   if (result.error === "forbidden") {
     return NextResponse.json(
-      { error: { code: "forbidden", message: "You don't own this tournament." } },
+      { error: { code: "forbidden", message: "You don't own this event." } },
       { status: 403 }
     );
   }
   if (result.error === "invalid_status") {
     return NextResponse.json(
-      { error: { code: "invalid_status", message: "Only draft tournaments can be published." } },
+      { error: { code: "invalid_status", message: "Only draft events can be published." } },
       { status: 409 }
     );
   }

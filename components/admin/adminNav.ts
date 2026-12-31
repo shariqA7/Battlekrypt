@@ -93,7 +93,7 @@ export const ADMIN_SUBTABS: Record<string, AdminSubTab[]> = {
     { href: "/admin/approvals/identity", label: "Identity checks", icon: "idPhotos", countKey: "identity" },
     { href: "/admin/approvals/clubs", label: "Clubs", icon: "clubs", countKey: "clubs" },
     { href: "/admin/approvals/plan-payments", label: "Plan payments", icon: "payments", countKey: "planPayments" },
-    { href: "/admin/approvals/tournaments", label: "Tournaments", icon: "tournaments", countKey: "tournamentReviews" },
+    { href: "/admin/approvals/tournaments", label: "Events", icon: "tournaments", countKey: "tournamentReviews" },
     { href: "/admin/approvals/games", label: "Games", icon: "games", countKey: "games" },
     { href: "/admin/approvals/challenges", label: "Challenge review", icon: "review", countKey: "challengeReview" },
     { href: "/admin/approvals/disputes", label: "Disputes", icon: "disputes", countKey: "challengeDisputes" },

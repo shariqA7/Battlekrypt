@@ -168,7 +168,7 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;|&ap
   const fr = (extra: object = {}) => text(renderToString(<FraggersPanel tournamentId="t" mode="after_group" editable
     lists={[{ groupId: "g1", label: "Top fraggers · Group A", visible: false, fraggers: [{ rank: 1, name: "MAMBAxSR", teamName: "S2G Esports", logoUrl: null, kind: "team", kills: 9, matches: 2, bestMatch: 5 }] }]} {...extra} />));
   const frp = fr();
-  ok("fraggers: the three choices", frp.includes("Don't show it") && frp.includes("After each group's results are closed") && frp.includes("After the tournament or session ends"));
+  ok("fraggers: the three choices", frp.includes("Don't show it") && frp.includes("After each group's results are closed") && frp.includes("After the event or session ends"));
   ok("fraggers: a preview says it isn't public yet", frp.includes("MAMBAxSR") && frp.includes("S2G Esports") && frp.includes("not public yet"));
   ok("fraggers: a public list says so", fr({ lists: [{ groupId: null, label: "Top fraggers", visible: true, fraggers: [{ rank: 1, name: "X", teamName: "T", logoUrl: null, kind: "team", kills: 1, matches: 1, bestMatch: 1 }] }] }).includes("public"));
   ok("fraggers: no kills yet", fr({ lists: [] }).includes("No player kills entered yet."));

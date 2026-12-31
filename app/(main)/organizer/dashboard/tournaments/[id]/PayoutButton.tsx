@@ -31,7 +31,7 @@ export default function PayoutButton({
   }
 
   async function handleConfirm() {
-    if (!window.confirm("Confirm that prize money for this tournament has been sent?")) return;
+    if (!window.confirm("Confirm that prize money for this event has been sent?")) return;
 
     setSubmitting(true);
     setError(null);

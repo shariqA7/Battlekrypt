@@ -1,4 +1,6 @@
-﻿import Link from "next/link";
+﻿import { pick } from "@/lib/pick";
+import FilterBar from "@/components/ui/FilterBar";
+import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin-page";
 import { listInvoicesPage, type InvoiceFilter } from "@/lib/services/invoices";
 import { listPlans } from "@/lib/services/plan-requests";
@@ -22,7 +24,7 @@ const TABS: { key: InvoiceFilter; label: string }[] = [
 export default async function AdminInvoicesPage({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string }> }) {
   await requireAdminPage("payments");
   const sp = await searchParams;
-  const filter = TABS.find((t) => t.key === sp.filter)?.key ?? "all";
+  const filter = pick(sp.filter, TABS.map((t) => t.key));
   const q = (sp.q ?? "").trim().slice(0, 100);
 
   const [page, plans, settings, enabled] = await Promise.all([
@@ -48,24 +50,12 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
 
       <CreateInvoiceForm plans={planOptions} currencies={currencies} defaultTaxRate={settings.invoiceTaxRate} taxLabel={settings.invoiceTaxLabel} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav className="flex flex-wrap gap-1" aria-label="Invoice filter">
-          {TABS.map((t) => (
-            <Link
-              key={t.key}
-              href={`/admin/invoices?filter=${t.key}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
-              className={`font-sans text-[12px] px-3 py-1.5 border ${filter === t.key ? "border-bk-gold-light text-bk-gold-light" : "border-bk-border text-bk-body hover:text-bk-heading"}`}
-            >
-              {t.label}
-            </Link>
-          ))}
-        </nav>
-        <form className="flex gap-2" action="/admin/invoices">
-          <input type="hidden" name="filter" value={filter} />
-          <input name="q" defaultValue={q} placeholder="Invoice number or organization" className="bg-bk-bg border border-bk-border text-bk-heading text-[13px] font-sans px-3 h-[34px] w-64" />
-          <button className="font-sans text-[11px] font-bold uppercase tracking-[0.8px] border border-bk-border px-3 text-bk-body hover:text-bk-heading">Search</button>
-        </form>
-      </div>
+      <FilterBar
+        searchKey="q"
+        searchPlaceholder="Invoice number or organization"
+        className=""
+        filters={[{ key: "filter", label: "Status", options: TABS.filter((t) => t.key !== "all").map((t) => ({ value: t.key, label: t.label })) }]}
+      />
 
       <div className="overflow-x-auto border border-bk-border">
         <table className="w-full font-sans text-[12px]">

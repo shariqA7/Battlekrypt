@@ -147,7 +147,7 @@ function EntryCard({ entry: e, view, paymentInstructions, onChanged }: { entry: 
       {e.withdraw && !confirming && (
         <div className="mt-4">
           <button type="button" onClick={() => setConfirming(true)} className={ghostBtn}>
-            {e.status === "waitlisted" ? "Leave the waiting list" : "Withdraw from this tournament"}
+            {e.status === "waitlisted" ? "Leave the waiting list" : "Withdraw from this event"}
           </button>
         </div>
       )}

@@ -17,7 +17,7 @@ export default async function ClubRegisterPage({ searchParams }: { searchParams:
   if (existing && existing.status !== "disbanded") redirect(next ? `/club/dashboard?next=${encodeURIComponent(next)}` : "/club/dashboard");
 
   return (
-    <main className="flex-1 flex items-center justify-center px-6 py-16">
+    <main className="bk-glass-page flex-1 flex items-center justify-center px-6 py-16">
       <ClubRegisterForm next={next} />
     </main>
   );

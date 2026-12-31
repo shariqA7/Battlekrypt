@@ -57,7 +57,7 @@ export default function TierReviewQueue({
         Tier review queue ({tournaments.length})
       </p>
       <p className="font-sans text-bk-muted text-xs mb-3">
-        S-tier and National-tier tournaments an organizer has submitted for publish — spec
+        S-tier and National-tier events an organizer has submitted for publish — spec
         §9&apos;s &quot;admin review required&quot; / &quot;always admin-approved&quot; gate. Rejecting sends
         it back to draft; it isn&apos;t cancelled.
       </p>

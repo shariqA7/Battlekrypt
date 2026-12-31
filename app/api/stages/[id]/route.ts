@@ -23,7 +23,7 @@ export async function PATCH(
   }
   if (stage.tournament.organizerId !== auth.organizerProfile.id) {
     return NextResponse.json(
-      { error: { code: "forbidden", message: "You don't own this tournament." } },
+      { error: { code: "forbidden", message: "You don't own this event." } },
       { status: 403 }
     );
   }

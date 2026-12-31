@@ -15,7 +15,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   });
   if (result.error) {
     const map: Record<string, [number, string]> = {
-      not_found: [404, "Tournament not found."],
+      not_found: [404, "Event not found."],
       forbidden: [403, "Only the organizer can set the no-show penalty."],
       invalid_penalty: [400, "Choose none, warning, point deduction or disqualification."],
       points_required: [400, "Enter how many points to deduct."],

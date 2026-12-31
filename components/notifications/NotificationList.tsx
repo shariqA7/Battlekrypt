@@ -70,7 +70,7 @@ export default function NotificationList({
         compact={compact}
         icon={EmptyIcons.bell}
         title="You're all caught up"
-        hint="Updates about your tournaments, payments and giveaways will show up here."
+        hint="Updates about your events, payments and giveaways will show up here."
       />
     );
   }

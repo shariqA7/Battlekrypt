@@ -16,7 +16,7 @@ export async function GET(
   const tournament = await prisma.tournament.findUnique({ where: { id } });
   if (!tournament || tournament.organizerId !== auth.organizerProfile.id) {
     return NextResponse.json(
-      { error: { code: "forbidden", message: "You don't own this tournament." } },
+      { error: { code: "forbidden", message: "You don't own this event." } },
       { status: 403 }
     );
   }

@@ -10,7 +10,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   await refreshSeats(id); // release unpaid seats whose time is up before showing the numbers
   const summary = await getSeatSummary(id);
-  if (!summary) return NextResponse.json({ error: { code: "not_found", message: "Tournament not found." } }, { status: 404 });
+  if (!summary) return NextResponse.json({ error: { code: "not_found", message: "Event not found." } }, { status: 404 });
   return NextResponse.json(summary);
 }
 

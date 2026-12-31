@@ -27,7 +27,7 @@ export default async function DonatePage({ searchParams }: { searchParams: Promi
     <main className="flex-1 px-4 sm:px-6 py-8 sm:py-10 max-w-3xl mx-auto w-full">
       <h1 className="font-sans font-extrabold text-2xl text-bk-heading mb-1">Support the community</h1>
       <p className="font-sans text-bk-body text-[13px] mb-6">
-        Donations go to BattleKrypt&apos;s community fund. We use it for tournament prize pools, giveaways and keeping the platform running, and we show below exactly where it went.
+        Donations go to BattleKrypt&apos;s community fund. We use it for event prize pools, giveaways and keeping the platform running, and we show below exactly where it went.
       </p>
 
       <div className="grid grid-cols-1 min-[480px]:grid-cols-3 gap-3 mb-8">

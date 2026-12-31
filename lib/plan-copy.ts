@@ -33,7 +33,7 @@ export function describeLimits(audience: PlanAudience, l: Limits): string[] {
     if (l.merchStore) out.push("Merch store (coming soon)");
     if (l.enhancedProfile) out.push("Enhanced club profile (coming soon)");
   } else {
-    if (l.priorityRegistration) out.push("Early access to tournament slots (coming soon)");
+    if (l.priorityRegistration) out.push("Early access to event slots (coming soon)");
     if (l.extendedStats) out.push("Extended, exportable stats (coming soon)");
   }
   out.push(

@@ -9,7 +9,7 @@ export type FraggersVisibility = (typeof FRAGGERS_VISIBILITY)[number];
 export const FRAGGERS_LABELS: Record<FraggersVisibility, string> = {
   hidden: "Don't show it",
   after_group: "After each group's results are closed",
-  after_event: "After the tournament or session ends",
+  after_event: "After the event or session ends",
 };
 
 export function parseFraggersVisibility(v: unknown): FraggersVisibility | null {

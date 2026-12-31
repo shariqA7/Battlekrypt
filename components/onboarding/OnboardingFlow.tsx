@@ -150,7 +150,7 @@ export default function OnboardingFlow(p: OnboardingProps) {
       {step === "about" && (
         <form onSubmit={submitAbout} noValidate className="space-y-3.5">
           <h1 className="font-sans font-extrabold text-[26px] leading-tight text-bk-heading">Tell us about you</h1>
-          <p className="font-sans text-[14px] text-bk-body !mt-1">Just what we still need to get you into tournaments.</p>
+          <p className="font-sans text-[14px] text-bk-body !mt-1">Just what we still need to get you into events.</p>
           {p.missing.name && (
             <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3.5">
               <TextField label="First name" autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} maxLength={50} />
@@ -185,7 +185,7 @@ export default function OnboardingFlow(p: OnboardingProps) {
       {step === "games" && (
         <div className="space-y-4">
           <h1 className="font-sans font-extrabold text-[26px] leading-tight text-bk-heading">What do you play?</h1>
-          <p className="font-sans text-[14px] text-bk-body !mt-1">Pick your favourites. We&apos;ll show you matching tournaments first.</p>
+          <p className="font-sans text-[14px] text-bk-body !mt-1">Pick your favourites. We&apos;ll show you matching events first.</p>
           <GamePicker games={p.games} selected={games} onChange={(g) => { setGames(g); if (g.length) setChecks(null); }} max={MAX_FAVORITE_GAMES} />
           <button type="button" onClick={submitGames} disabled={busy} className={buttonClass("primary", "lg", "w-full rounded-xl")}>
             {busy ? "Saving..." : "Continue"}
@@ -263,7 +263,7 @@ export default function OnboardingFlow(p: OnboardingProps) {
             Start exploring
           </button>
           <div className="flex justify-center gap-4 mt-4">
-            <Link href="/tournaments" className={skip}>Tournaments</Link>
+            <Link href="/tournaments" className={skip}>Events</Link>
             <Link href="/challenges" className={skip}>Challenges</Link>
             <Link href="/rankings" className={skip}>Rankings</Link>
           </div>

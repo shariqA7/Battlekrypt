@@ -196,20 +196,20 @@ export async function announceSeatChanges(t: SeatTournament, released: string[],
   try {
     await tell(released, t, {
       type: "seat_released",
-      title: `Your seat in ${t.name ?? "the tournament"} was released`,
+      title: `Your seat in ${t.name ?? "the event"} was released`,
       body: "Payment didn't arrive in time, so the seat went to the next team in line. You can join the waiting list again if there is still room.",
     });
     for (const p of promoted) {
       const pay = p.payDueAt ? ` Send your payment within ${t.payWindowMinutes} minutes to keep it.` : "";
       await tell([p.id], t, {
         type: "seat_opened",
-        title: `A seat opened in ${t.name ?? "the tournament"}`,
+        title: `A seat opened in ${t.name ?? "the event"}`,
         body: `You're in${p.roomName ? ` ${p.roomName}` : ""}.${pay}`,
       });
     }
     await tell(resold, t, {
       type: "refund_owed",
-      title: `Your refund for ${t.name ?? "the tournament"} is due`,
+      title: `Your refund for ${t.name ?? "the event"} is due`,
       body: "Another team took your seat from the waiting list, so the organizer now owes you a refund.",
     });
   } catch (e) {
@@ -333,7 +333,7 @@ export async function createRooms(tournamentId: string, organizerId: string, pla
     await syncCapacity(tx, tournamentId);
     return rows.length;
   });
-  if (made === null) return { error: "invalid", message: "A tournament can have at most 500 rooms." };
+  if (made === null) return { error: "invalid", message: "An event can have at most 500 rooms." };
   await refreshSeats(tournamentId); // new seats: the queue moves
   return { ok: true, created: made };
 }

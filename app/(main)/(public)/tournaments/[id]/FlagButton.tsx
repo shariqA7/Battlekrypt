@@ -27,7 +27,7 @@ export default function FlagButton({ tournamentId }: { tournamentId: string }) {
         onClick={() => setOpen(true)}
         className="text-bk-muted text-[11px] font-sans underline"
       >
-        Report this tournament
+        Report this event
       </button>
     );
   }

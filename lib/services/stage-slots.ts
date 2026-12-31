@@ -92,7 +92,7 @@ export async function setStageSlots(stageId: string, organizerId: string, input:
     return { error: "tier_no_slots", message: TIER_NO_SLOTS_MESSAGE };
   }
   if (selling && stage.tournament.audienceScope !== "open" && next.directPriceAmount != null) {
-    return { error: "institution_direct", message: "Direct entry isn't available for institute-only tournaments. Turn off the direct price (comebacks still work)." };
+    return { error: "institution_direct", message: "Direct entry isn't available for institute-only events. Turn off the direct price (comebacks still work)." };
   }
 
   // Once someone has bought, the terms they paid under can't move; the organizer may add slots or extend the cutoff.
@@ -235,7 +235,7 @@ export async function purchaseStageSlot(input: PurchaseInput): Promise<Result<{ 
   if (!stage) return { error: "not_found" };
   const t = stage.tournament;
   if (!["published", "registration_open", "registration_closed", "in_progress"].includes(t.status)) {
-    return { error: "registration_closed", message: "This tournament isn't open." };
+    return { error: "registration_closed", message: "This event isn't open." };
   }
   const config = configOf(stage);
   if (!stageSellsSlots(config)) return { error: "not_selling", message: SLOT_ERROR_MESSAGE.not_selling };
@@ -249,7 +249,7 @@ export async function purchaseStageSlot(input: PurchaseInput): Promise<Result<{ 
     if (!input.clubTeamId) return { error: "club_required", message: "Choose the club team this slot is for." };
     team = await clubTeamActor(input.payerUserId, input.clubTeamId);
     if (!team) return { error: "not_authorized", message: "Only the club owner or a player on the club's roster can buy for this team." };
-    if (team.gameId !== t.gameId) return { error: "game_mismatch", message: "That team doesn't play this tournament's game." };
+    if (team.gameId !== t.gameId) return { error: "game_mismatch", message: "That team doesn't play this event's game." };
   }
 
   const [stages, { reg, state }] = await Promise.all([
@@ -264,12 +264,12 @@ export async function purchaseStageSlot(input: PurchaseInput): Promise<Result<{ 
 
   let memberIds: string[] = [];
   if (kind === "direct") {
-    if (t.audienceScope !== "open") return { error: "institution_direct", message: "Direct entry isn't available for institute-only tournaments." };
+    if (t.audienceScope !== "open") return { error: "institution_direct", message: "Direct entry isn't available for institute-only events." };
     let playerIds = [input.playerId];
     if (team) {
       memberIds = [...new Set(input.memberPlayerIds ?? [])];
       if (memberIds.length === 0) return { error: "too_few_members", message: "Select at least one player." };
-      if (memberIds.length > memberCap(t.mode, t.maxTeamSize)) return { error: "too_many_members", message: "Too many players selected for this tournament." };
+      if (memberIds.length > memberCap(t.mode, t.maxTeamSize)) return { error: "too_many_members", message: "Too many players selected for this event." };
       const roster = await prisma.clubRoster.findMany({ where: { teamId: team.id }, select: { playerId: true } });
       const onTeam = new Set(roster.map((r) => r.playerId));
       if (!memberIds.every((id) => onTeam.has(id))) return { error: "member_not_on_team", message: "Every selected player must be a current member of this team." };
@@ -282,7 +282,7 @@ export async function purchaseStageSlot(input: PurchaseInput): Promise<Result<{ 
         },
         select: { id: true },
       });
-      if (clash) return { error: "already_registered", message: "A player on this team is already registered for this tournament." };
+      if (clash) return { error: "already_registered", message: "A player on this team is already registered for this event." };
       playerIds = memberIds;
     }
     // Money never replaces the entry rules: same age gate and tier rating gate as a normal entry.
@@ -393,7 +393,7 @@ export async function approveStageSlotPurchase(purchaseId: string, organizerId: 
   if ("error" in o) return { error: o.error };
   const { p } = o;
   if (p.status !== "pending") return { error: "already_decided", message: "This purchase was already decided." };
-  if (["completed", "cancelled"].includes(p.tournament.status)) return { error: "closed", message: "This tournament is over." };
+  if (["completed", "cancelled"].includes(p.tournament.status)) return { error: "closed", message: "This event is over." };
 
   const out = await prisma.$transaction(async (tx): Promise<{ error: "already_registered" | "registration_gone" | "team_gone" } | { registrationId: string }> => {
     await lockStage(tx, p.stageId);
@@ -461,7 +461,7 @@ export async function approveStageSlotPurchase(purchaseId: string, organizerId: 
       error: out.error,
       message:
         out.error === "already_registered"
-          ? "This player or team has since registered for the tournament. Reject the purchase and refund them."
+          ? "This player or team has since registered for the event. Reject the purchase and refund them."
           : out.error === "team_gone"
             ? "The club team no longer exists. Reject the purchase and refund them."
             : "The team's registration is no longer active.",

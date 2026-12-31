@@ -25,7 +25,7 @@ export const FEATURE_ROWS: { key: FeatureKey; label: string; on: string; off: st
   },
   {
     key: "tournamentLock",
-    label: "Tournament lock",
+    label: "Event lock",
     on: "Once a paid or prized event has a registered player, its prize pool, cancellation and rules are locked; changes go to an admin as change requests.",
     off: "New events can be edited and cancelled freely, as before. Events that are already locked stay locked.",
   },

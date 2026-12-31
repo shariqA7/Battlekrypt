@@ -101,14 +101,14 @@ export async function decideConsentCase(
   const extra = cleanNote ? ` Note: ${cleanNote}` : "";
   await notify(t.organizer.userId, {
     type: "consent_case",
-    title: action === "allow" ? "Player may finish the tournament" : "Entry removed",
+    title: action === "allow" ? "Player may finish the event" : "Entry removed",
     body: verdict + extra,
     href: `/organizer/dashboard/tournaments/${t.id}`,
   });
   if (player) {
     await notify(player.userId, {
       type: "consent_case",
-      title: action === "allow" ? "You can finish the tournament" : "Your entry was removed",
+      title: action === "allow" ? "You can finish the event" : "Your entry was removed",
       body:
         action === "allow"
           ? `You can finish "${t.name}". You still can't join anything new until your guardian approves again.`

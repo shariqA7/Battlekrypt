@@ -51,7 +51,7 @@ export default function VenuePicker({
       {value.venueType === "hybrid" && (
         <p className="font-sans text-[11px] text-bk-muted mt-2">
           Hybrid: each stage has its own venue — for example online qualifiers and a LAN
-          final. After you create it, set each stage&apos;s venue on the tournament page and
+          final. After you create it, set each stage&apos;s venue on the event page and
           choose which entries advance.
         </p>
       )}

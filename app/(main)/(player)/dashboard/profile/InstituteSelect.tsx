@@ -90,8 +90,8 @@ export default function InstituteSelect({ initial, next, activeEntries = 0 }: Pr
     <section className="mt-10 border-t border-bk-border pt-6">
       <h2 className="font-sans font-extrabold text-lg text-bk-heading">My institute</h2>
       <p className="font-sans text-[12px] text-bk-muted mt-1">
-        You can belong to one institute. Institution-only tournaments are open to the
-        participating institutes, and the host institute approves your entry for each tournament.
+        You can belong to one institute. Institution-only events are open to the
+        participating institutes, and the host institute approves your entry for each event.
       </p>
 
       {!editing && initial && (
@@ -100,7 +100,7 @@ export default function InstituteSelect({ initial, next, activeEntries = 0 }: Pr
           {initial.studentId && <p className="text-bk-muted">Student ID: {initial.studentId}</p>}
           {pinned ? (
             <p className="text-bk-muted text-[12px] mt-2">
-              You can&apos;t change your institute while you&apos;re registered in a tournament or
+              You can&apos;t change your institute while you&apos;re registered in an event or
               challenge. Your institute is responsible for you until it ends.
             </p>
           ) : locked && unlocksAt ? (

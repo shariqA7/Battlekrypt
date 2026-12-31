@@ -31,7 +31,7 @@ export async function POST(
     const msg: Record<string, string> = {
       already_disqualified: "This entry is already disqualified.",
       not_active: "Only pending or approved entries can be disqualified.",
-      closed: "This tournament was cancelled.",
+      closed: "This event was cancelled.",
     };
     return NextResponse.json({ error: { code: result.error, message: msg[result.error] ?? "Couldn't disqualify this entry." } }, { status: 409 });
   }
@@ -49,7 +49,7 @@ export async function POST(
   }
   if (result.error === "invalid_rule") {
     return NextResponse.json(
-      { error: { code: "invalid_rule", message: "That rule doesn't belong to this tournament." } },
+      { error: { code: "invalid_rule", message: "That rule doesn't belong to this event." } },
       { status: 400 }
     );
   }

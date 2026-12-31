@@ -13,7 +13,7 @@ const escapeLike = (v: string) => v.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 export interface ProofListQuery {
   q?: string; // tournament name, institute name, player name or e-mail
-  status?: "pending" | "approved" | "rejected";
+  status?: "pending" | "approved" | "rejected" | ("pending" | "approved" | "rejected")[];
   page?: number;
 }
 
@@ -21,7 +21,7 @@ export async function listInstitutionProofs({ q, status, page = 1 }: ProofListQu
   const term = q?.trim() ? escapeLike(q.trim()) : undefined;
   const where: Prisma.RegistrationWhereInput = {
     institutionProofPath: { not: null },
-    ...(status ? { status } : {}),
+    ...(status?.length ? { status: { in: Array.isArray(status) ? status : [status] } } : {}),
     ...(term
       ? {
           OR: [

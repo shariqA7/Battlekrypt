@@ -27,7 +27,7 @@ export function consentRequestEmail(opts: {
   const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#1c1a14">
 <h2 style="margin:0 0 12px">Parent or guardian approval needed</h2>
 <p>${intro}</p>
-<p>Please read and sign the short waiver on this page. If you approve, it covers tournaments that ask for consent for <strong>${CONSENT_VALID_DAYS === 365 ? "one year" : `${CONSENT_VALID_DAYS} days`}</strong>.</p>
+<p>Please read and sign the short waiver on this page. If you approve, it covers events that ask for consent for <strong>${CONSENT_VALID_DAYS === 365 ? "one year" : `${CONSENT_VALID_DAYS} days`}</strong>.</p>
 <p style="margin:24px 0"><a href="${esc(link)}" style="background:#1c1a14;color:#fff;padding:12px 20px;text-decoration:none;font-weight:bold">Review and decide</a></p>
 <p style="font-size:13px;color:#555">This link works until ${expires} and can only be used once. If you don't know about this request, ignore this email and nothing will happen. Never share this link: whoever has it can sign for you.</p>
 </div>`;

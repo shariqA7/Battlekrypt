@@ -6,7 +6,7 @@ import { actOnRefund } from "@/lib/services/withdrawals";
 
 const MESSAGES: Record<string, [number, string]> = {
   not_found: [404, "Entry not found."],
-  forbidden: [403, "Only the organizer of this tournament can do that."],
+  forbidden: [403, "Only the organizer of this event can do that."],
   not_allowed: [409, "That can't be done to this refund right now."],
 };
 

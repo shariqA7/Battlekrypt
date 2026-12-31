@@ -8,12 +8,13 @@ import { parsePrizeTiers, checkAgainstPool } from "@/lib/services/prize-tiers";
 import { parsePrizeAwards, checkPrizeBreakdown } from "@/lib/prize-awards";
 import { getFeatureFlags } from "@/lib/services/feature-flags";
 import { currenciesNotEnabled } from "@/lib/services/currencies";
-import { isCountryCode, isRegionKey, countryFromText } from "@/lib/geo-data";
 import { isAgeRequirement } from "@/lib/age";
 import { parentalConsentOn } from "@/lib/services/feature-flags";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { isCountryCode, countryFromText } from "@/lib/geo-data";
+import { parseListFilters } from "@/lib/tournament-filters";
 import { listTournaments, createTournament } from "@/lib/services/tournaments";
 
 import { resolveCreateMoney } from "@/lib/money";
@@ -34,16 +35,8 @@ export async function GET(request: Request) {
 
   const region = await getViewerRegion();
   const result = await listTournaments({
+    ...parseListFilters((key) => searchParams.get(key)),
     viewerCountry: region.showAll ? undefined : region.country,
-    game: searchParams.get("game") ?? undefined,
-    type: (searchParams.get("type") as never) ?? undefined,
-    mode: (searchParams.get("mode") as never) ?? undefined,
-    entryType: (searchParams.get("entryType") as never) ?? undefined,
-    audienceScope: (searchParams.get("audienceScope") as never) ?? undefined,
-    venueType: (searchParams.get("venueType") as never) ?? undefined,
-    country: isCountryCode(searchParams.get("country")) ? (searchParams.get("country") as string) : undefined,
-    region: isRegionKey(searchParams.get("region")) ? (searchParams.get("region") as never) : undefined,
-    search: searchParams.get("search") ?? undefined,
     page: Number(searchParams.get("page")) || undefined,
     limit: Number(searchParams.get("limit")) || undefined,
   });
@@ -76,7 +69,7 @@ export async function POST(request: Request) {
       {
         error: {
           code: "not_organizer",
-          message: "Complete organizer onboarding before creating tournaments.",
+          message: "Complete organizer onboarding before creating events.",
         },
       },
       { status: 403 }

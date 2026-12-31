@@ -54,7 +54,7 @@ export default async function OrganizerProfilePage({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-        <Stat gold value={organizer.tournamentsHosted} label="Tournaments hosted" />
+        <Stat gold value={organizer.tournamentsHosted} label="Events hosted" />
         <Stat value={formatMoneyBreakdown(organizer.prizeDistributed) || "—"} label="Prize pool distributed" />
       </div>
 
@@ -63,7 +63,7 @@ export default async function OrganizerProfilePage({
           <span className="font-mono text-lg text-bk-teal">👍 {organizer.likes}</span>
           <span className="font-mono text-lg text-bk-live">👎 {organizer.dislikes}</span>
           <span className="font-sans text-bk-muted text-[11px] uppercase tracking-[1.2px]">
-            From players who joined their tournaments
+            From players who joined their events
           </span>
         </div>
       )}

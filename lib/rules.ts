@@ -153,7 +153,7 @@ export function parseRuleList(input: unknown): RuleListParseResult {
   if (input.length > MAX_RULES_PER_TOURNAMENT) {
     return {
       ok: false,
-      message: `A tournament can have at most ${MAX_RULES_PER_TOURNAMENT} rules.`,
+      message: `An event can have at most ${MAX_RULES_PER_TOURNAMENT} rules.`,
     };
   }
 

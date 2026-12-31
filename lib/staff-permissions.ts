@@ -9,8 +9,8 @@
 // The super admin passes every check and is the only one who can manage staff.
 
 export const STAFF_PERMISSIONS = [
-  { key: "approvals", label: "Approvals", group: "Review", hint: "Organizer, club, tournament, game, challenge, dispute and consent queues" },
-  { key: "change_requests", label: "Change requests", group: "Review", hint: "Tournament change requests" },
+  { key: "approvals", label: "Approvals", group: "Review", hint: "Organizer, club, event, game, challenge, dispute and consent queues" },
+  { key: "change_requests", label: "Change requests", group: "Review", hint: "Event change requests" },
   { key: "reports", label: "Player reports", group: "Review", hint: "Reports about organizers and players" },
   { key: "institutions", label: "Institutions & ID photos", group: "Review", hint: "Institution verification and student ID photos" },
   { key: "organizer_trust", label: "Organizer trust", group: "Review", hint: "Trust standing of organizers" },
@@ -23,7 +23,7 @@ export const STAFF_PERMISSIONS = [
   { key: "deposits", label: "Deposits", group: "Money", hint: "Security deposits" },
   { key: "currencies", label: "Currencies", group: "Money", hint: "Enabled currencies" },
   { key: "ledger", label: "Ledger", group: "Money", hint: "Income and expense book and profit reports" },
-  { key: "featured", label: "Featured", group: "Platform", hint: "Featured tournaments" },
+  { key: "featured", label: "Featured", group: "Platform", hint: "Featured events" },
   { key: "games", label: "Games", group: "Platform", hint: "Add and edit games: description, pictures, platforms, show or hide. Deleting a game is super admin only" },
   { key: "giveaways", label: "Giveaways", group: "Platform", hint: "Run giveaways, approve organizers' giveaways, draw winners and follow prize delivery" },
   { key: "series", label: "Scrim series", group: "Platform", hint: "See, pause or end recurring scrim series and look at their bookings" },

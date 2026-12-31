@@ -112,7 +112,7 @@ function SlotForm({ stage, locked }: { stage: SlotStage; locked: boolean }) {
               </select>
             </div>
             <div>
-              <label className={lbl}>Direct price (not in the tournament)</label>
+              <label className={lbl}>Direct price (not in the event)</label>
               <input className={input} inputMode="decimal" disabled={locked} value={f.direct} onChange={(e) => setF({ ...f, direct: e.target.value })} placeholder="blank = off" />
             </div>
             <div>
@@ -200,7 +200,7 @@ export default function StageSlotsPanel({
         <span id="slots-h">Sell stage slots</span>
       </SectionHeading>
       <p className="font-sans text-[13px] text-bk-body mt-3 mb-4 max-w-2xl">
-        Sell places in a later stage in advance, for a higher price if you like. A team that isn&apos;t in the tournament can buy straight into the stage, and a team that was knocked out can buy back in.
+        Sell places in a later stage in advance, for a higher price if you like. A team that isn&apos;t in the event can buy straight into the stage, and a team that was knocked out can buy back in.
         {teamGame ? " Clubs buy for one of their teams." : ""} Other players and teams are never told who bought a slot.
       </p>
 

@@ -38,15 +38,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             Compete. Get paid. <span className="text-bk-gold-light">Get verified.</span>
           </h1>
           <p className="font-sans text-bk-body text-base sm:text-lg mb-8">
-            Join tournaments across your favorite games, or host your own, from casual daily scrims to prize-backed
+            Join events across your favorite games, or host your own, from casual daily scrims to prize-backed
             championships.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <ButtonLink href="/tournaments" size="lg">
-              Browse tournaments
+              Browse events
             </ButtonLink>
             <ButtonLink href="/organizer/register" variant="outline" size="lg">
-              Host a tournament
+              Host an event
             </ButtonLink>
           </div>
         </div>
@@ -81,7 +81,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
           </Link>
         </div>
         {upcoming.length === 0 ? (
-          <EmptyState icon={EmptyIcons.calendar} title="No tournaments published yet" hint="New events show up here as soon as organizers publish them." />
+          <EmptyState icon={EmptyIcons.calendar} title="No events published yet" hint="New events show up here as soon as organizers publish them." />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {upcoming.map((t) => (

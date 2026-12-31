@@ -63,7 +63,7 @@ export default function SuggestedRulesManager({
   }
 
   async function remove(id: string) {
-    if (!window.confirm("Delete this suggestion? Tournaments that already added it keep their own copy.")) {
+    if (!window.confirm("Delete this suggestion? Events that already added it keep their own copy.")) {
       return;
     }
     setBusy(true);
@@ -112,7 +112,7 @@ export default function SuggestedRulesManager({
       </p>
       <p className="font-sans text-bk-muted text-[12px] mb-3">
         These are what organizers see behind &quot;+ Add rule&quot;. Hiding one stops it
-        being offered; it never changes a tournament that already added it.
+        being offered; it never changes an event that already added it.
       </p>
 
       {error && <p className="text-bk-live text-[12px] font-sans mb-2">{error}</p>}

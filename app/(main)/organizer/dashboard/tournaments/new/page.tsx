@@ -268,8 +268,8 @@ export default function NewTournamentPage() {
 
   return (
     <>
-      <main className="flex-1 px-4 sm:px-6 py-8 sm:py-10 max-w-2xl mx-auto w-full">
-        <SectionHeading className="mb-3">New tournament</SectionHeading>
+      <main className="bk-glass-page flex-1 px-4 sm:px-6 py-8 sm:py-10 max-w-2xl mx-auto w-full">
+        <SectionHeading className="mb-3">New event</SectionHeading>
         <p className="font-sans text-bk-body text-sm mb-6 pl-[19px]">
           Creates a draft — you can publish it once it&apos;s ready.
         </p>
@@ -351,7 +351,7 @@ export default function NewTournamentPage() {
             onUploaded={setBannerUrl}
           />
 
-          <label className={labelClass}>Tournament name</label>
+          <label className={labelClass}>Event name</label>
           <input
             required
             value={name}

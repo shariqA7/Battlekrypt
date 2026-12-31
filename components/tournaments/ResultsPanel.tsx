@@ -251,7 +251,7 @@ export default function ResultsPanel({
           {groupClosed && (
             <p className="font-sans text-[12px] text-bk-amber mt-3">This group&apos;s results are closed. Reopen them under Qualification to change a result.</p>
           )}
-          {roomTeams.length === 0 && <p className="font-sans text-[12px] text-bk-muted mt-3">No approved teams in {groups.find((r) => r.id === roomId)?.label ?? "this tournament"} yet.</p>}
+          {roomTeams.length === 0 && <p className="font-sans text-[12px] text-bk-muted mt-3">No approved teams in {groups.find((r) => r.id === roomId)?.label ?? "this event"} yet.</p>}
 
           {current && roomTeams.length > 0 && (() => {
             const m = current;

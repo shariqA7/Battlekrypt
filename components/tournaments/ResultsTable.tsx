@@ -114,7 +114,7 @@ export default function ResultsTable({ view }: { view: ResultsView }) {
       {!isOverall && scope.matches.length > 0 && (
         <p className="font-sans text-[11px] text-bk-muted mt-2">P = placement in the match, K = kills, Pts = points for that match (placement points + kill points). Total is the sum of every match.</p>
       )}
-      {isOverall && <p className="font-sans text-[11px] text-bk-muted mt-2">Every team that has played, ranked together across all groups. Level teams are split by the tournament&apos;s tie-break order.</p>}
+      {isOverall && <p className="font-sans text-[11px] text-bk-muted mt-2">Every team that has played, ranked together across all groups. Level teams are split by the event&apos;s tie-break order.</p>}
     </div>
   );
 }

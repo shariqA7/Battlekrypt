@@ -29,7 +29,7 @@ export function hybridStagesError(
   const lan = stages.filter((s) => s.venueType === "lan");
   const online = stages.filter((s) => s.venueType === "online");
   if (lan.length === 0 || online.length === 0) {
-    return "A hybrid tournament needs at least one online stage and one LAN stage. Add stages, or switch the tournament to Online or LAN.";
+    return "A hybrid event needs at least one online stage and one LAN stage. Add stages, or switch the event to Online or LAN.";
   }
   if (!lan.every(stageVenueIsComplete)) {
     return "Add the venue name, address and city to every LAN stage before publishing.";
@@ -50,7 +50,7 @@ async function ownedStage(stageId: string, organizerId: string): Promise<OwnedSt
   if (!stage) return { ok: false, error: "not_found" };
   if (stage.tournament.organizerId !== organizerId) return { ok: false, error: "forbidden" };
   if (["completed", "cancelled"].includes(stage.tournament.status)) {
-    return { ok: false, error: "closed", message: "This tournament is over." };
+    return { ok: false, error: "closed", message: "This event is over." };
   }
   return { ok: true, stage };
 }
@@ -73,7 +73,7 @@ export async function updateStageVenue(stageId: string, organizerId: string, inp
   if (stage.tournament.venueType !== "hybrid") {
     return {
       error: "not_hybrid",
-      message: "Venues are set per stage only on hybrid tournaments. Change the tournament to Hybrid first.",
+      message: "Venues are set per stage only on hybrid events. Change the event to Hybrid first.",
     };
   }
   if (input.venueType === "hybrid") return { error: "validation", message: "A stage is either online or LAN." };
@@ -149,7 +149,7 @@ export async function advanceToStage(
     });
     ids = regs.map((r) => r.id);
     if (ids.length !== new Set(pick.registrationIds).size) {
-      return { error: "invalid_entries", message: "Only approved entries of this tournament can advance." };
+      return { error: "invalid_entries", message: "Only approved entries of this event can advance." };
     }
   } else if (pick.top && pick.top > 0) {
     const regs = await prisma.registration.findMany({
@@ -230,7 +230,7 @@ export async function stageSelfCheckIn(stageId: string, playerId: string, code: 
   if (stage.tournament.venueType !== "hybrid" || stage.venueType !== "lan") {
     return { error: "not_lan", message: "This stage has no on-site check-in." };
   }
-  if (["completed", "cancelled"].includes(stage.tournament.status)) return { error: "closed", message: "This tournament is over." };
+  if (["completed", "cancelled"].includes(stage.tournament.status)) return { error: "closed", message: "This event is over." };
 
   const entry = await findMyStageEntry(stageId, stage.tournamentId, playerId);
   if (!entry) return { error: "not_advanced", message: "Your entry hasn't advanced to this stage." };
@@ -265,7 +265,7 @@ export async function setStageEntryCheckIn(entryId: string, organizerId: string,
     return { error: "not_lan", message: "This stage has no on-site check-in." };
   }
   if (entry.registration.status !== "approved") return { error: "not_approved", message: "Only approved entries can check in." };
-  if (["completed", "cancelled"].includes(entry.stage.tournament.status)) return { error: "closed", message: "This tournament is over." };
+  if (["completed", "cancelled"].includes(entry.stage.tournament.status)) return { error: "closed", message: "This event is over." };
 
   await prisma.stageEntry.update({
     where: { id: entryId },

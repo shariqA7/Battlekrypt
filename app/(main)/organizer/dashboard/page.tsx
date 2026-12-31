@@ -58,14 +58,14 @@ export default async function OrganizerDashboard() {
       <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-8">
         <DashboardTop />
       </div>
-      <main className="flex-1 px-4 sm:px-6 py-8 sm:py-10 max-w-3xl mx-auto w-full">
+      <main className="bk-glass-page flex-1 px-4 sm:px-6 py-8 sm:py-10 max-w-3xl mx-auto w-full">
         <div className="flex flex-wrap items-center gap-4 mb-6">
           <InitialTile kind="org" name={organizerProfile.orgName} size={52} />
           <SectionHeading className="!text-[22px] sm:!text-[26px] break-words min-w-0 flex-1">
             {organizerProfile.orgName}
           </SectionHeading>
           <ButtonLink href="/organizer/dashboard/tournaments/new" className="w-full sm:w-auto">
-            + New tournament
+            + New event
           </ButtonLink>
         </div>
 
@@ -157,7 +157,7 @@ export default async function OrganizerDashboard() {
 
         {tournaments.length === 0 ? (
           <Panel>
-            <EmptyState compact icon={EmptyIcons.trophy} title="No tournaments yet" hint="Create your first one and it will be listed here." action={{ label: "+ New tournament", href: "/organizer/dashboard/tournaments/new" }} />
+            <EmptyState compact icon={EmptyIcons.trophy} title="No events yet" hint="Create your first one and it will be listed here." action={{ label: "+ New event", href: "/organizer/dashboard/tournaments/new" }} />
           </Panel>
         ) : (
           <div className="flex flex-col gap-3">

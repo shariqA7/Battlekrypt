@@ -11,7 +11,7 @@ type FooterLink = { label: string; href: string };
 
 const PLAY: FooterLink[] = [
   { label: "Games", href: "/games" },
-  { label: "Tournaments", href: "/tournaments" },
+  { label: "Events", href: "/tournaments" },
   { label: "Challenges", href: "/challenges" },
   { label: "Giveaways", href: "/giveaways" },
   { label: "Rankings", href: "/rankings" },
@@ -20,7 +20,7 @@ const PLAY: FooterLink[] = [
 
 const COMMUNITY: FooterLink[] = [
   { label: "Organizers", href: "/organizers" },
-  { label: "Host a tournament", href: "/organizer/register" },
+  { label: "Host an event", href: "/organizer/register" },
   { label: "Register a club", href: "/club/register" },
   { label: "Donate", href: "/donate" },
 ];
@@ -55,7 +55,7 @@ export default async function Footer() {
               href="/tournaments"
               className="mt-1 inline-flex items-center gap-2 font-sans font-bold text-[12px] uppercase tracking-[1.4px] text-bk-gold-light hover:underline underline-offset-4"
             >
-              Browse tournaments <span aria-hidden>→</span>
+              Browse events <span aria-hidden>→</span>
             </Link>
           </div>
 

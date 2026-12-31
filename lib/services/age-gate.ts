@@ -38,7 +38,7 @@ export async function checkAgeGate(
       return {
         error: "birth_date_required",
         message: isSelf
-          ? "Add your date of birth in Profile settings to join a tournament."
+          ? "Add your date of birth in Profile settings to join an event."
           : "A player on this entry needs to add their date of birth in Profile settings first.",
       };
     }
@@ -51,8 +51,8 @@ export async function checkAgeGate(
       return {
         error: "age_restricted",
         message: single
-          ? `This tournament is for players aged ${tournament.minAge}+.`
-          : `Every player must be aged ${tournament.minAge}+ for this tournament.`,
+          ? `This event is for players aged ${tournament.minAge}+.`
+          : `Every player must be aged ${tournament.minAge}+ for this event.`,
       };
     }
   }
@@ -70,8 +70,8 @@ export async function checkAgeGate(
       return {
         error: "guardian_payout_required",
         message: missing.length === 1 && missing[0] === opts.selfPlayerId
-          ? "This tournament has cash prizes. Your parent or guardian needs to add where prizes are paid (from the link in their approval email) before you can join."
-          : "This tournament has cash prizes. A player on this entry still needs their parent or guardian to add where prizes are paid.",
+          ? "This event has cash prizes. Your parent or guardian needs to add where prizes are paid (from the link in their approval email) before you can join."
+          : "This event has cash prizes. A player on this entry still needs their parent or guardian to add where prizes are paid.",
       };
     }
   }

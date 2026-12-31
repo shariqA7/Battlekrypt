@@ -16,7 +16,7 @@ export default async function AdminInstitutionsPage() {
       <SectionHeading>Institutes</SectionHeading>
       <p className="font-sans text-[13px] text-bk-muted pl-[19px]">
         Organizations register the institute they run. Verify it once; after that the institute
-        itself approves players for its own tournaments.
+        itself approves players for its own events.
       </p>
       <div className="grid grid-cols-2 gap-3">
         <Stat label="Awaiting verification" value={counts.pending} />

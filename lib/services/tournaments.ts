@@ -67,18 +67,18 @@ import type {
 } from "@prisma/client";
 
 export interface TournamentListFilters {
-  game?: string;
+  game?: string | string[];
   organizerId?: string;
-  type?: TournamentType;
-  mode?: TournamentMode;
-  entryType?: EntryType;
-  audienceScope?: AudienceScope;
-  venueType?: VenueType;
+  type?: TournamentType | TournamentType[];
+  mode?: TournamentMode | TournamentMode[];
+  entryType?: EntryType | EntryType[];
+  audienceScope?: AudienceScope | AudienceScope[];
+  venueType?: VenueType | VenueType[];
   // Country (ISO) or broader region key. Worldwide tournaments (no country)
   // always match, since they're open to anyone anywhere.
-  country?: string;
-  region?: RegionKey;
-  status?: TournamentStatus;
+  country?: string | string[];
+  region?: RegionKey | RegionKey[];
+  status?: TournamentStatus | TournamentStatus[];
   search?: string;
   page?: number;
   // Hide tournaments of games that aren't shown in this country (see lib/game-region.ts).
@@ -104,31 +104,26 @@ export async function listTournaments(filters: TournamentListFilters) {
   const page = Math.max(filters.page ?? 1, 1);
   const limit = Math.min(filters.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
 
+  // Each filter takes one value or several (any of them matches).
+  const many = <T,>(v?: T | T[]): T[] => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
+  const oneOf = <T,>(v?: T | T[]) => (many(v).length ? { in: many(v) } : undefined);
+  // Chosen countries are more specific than a region, so they win when both are given.
+  const picked = many(filters.country);
+  const countries = picked.length ? picked : many(filters.region).flatMap((r) => countriesInRegion(r));
+  const statuses = many(filters.status);
+
   const where: Prisma.TournamentWhereInput = {
     // Public browse only ever shows tournaments past the draft stage —
     // drafts are only visible to their owning organizer (see getMyTournaments).
-    status: filters.status ?? { not: "draft" },
-    ...(filters.type && { type: filters.type }),
-    ...(filters.mode && { mode: filters.mode }),
-    ...(filters.entryType && { entryType: filters.entryType }),
-    ...(filters.audienceScope && { audienceScope: filters.audienceScope }),
-    ...(filters.venueType && { venueType: filters.venueType }),
-    ...((filters.country || filters.region) && {
-      AND: [
-        {
-          OR: [
-            { country: null },
-            {
-              country: filters.country
-                ? filters.country
-                : { in: countriesInRegion(filters.region as RegionKey) },
-            },
-          ],
-        },
-      ],
-    }),
+    status: oneOf(filters.status) ?? { not: "draft" },
+    type: oneOf(filters.type),
+    mode: oneOf(filters.mode),
+    entryType: oneOf(filters.entryType),
+    audienceScope: oneOf(filters.audienceScope),
+    venueType: oneOf(filters.venueType),
+    ...(countries.length > 0 && { AND: [{ OR: [{ country: null }, { country: { in: countries } }] }] }),
     ...(filters.organizerId && { organizerId: filters.organizerId }),
-    ...(filters.game && { game: { name: { equals: filters.game, mode: "insensitive" } } }),
+    ...(many(filters.game).length > 0 && { game: { OR: many(filters.game).map((name) => ({ name: { equals: name, mode: "insensitive" as const } })) } }),
     ...(filters.search && {
       name: { contains: filters.search, mode: "insensitive" },
     }),
@@ -141,7 +136,8 @@ export async function listTournaments(filters: TournamentListFilters) {
 
   // The default browse view shows one card per recurring scrim series (its next open session), not
   // one per day. Asking for a specific status (e.g. completed) lists everything as usual.
-  if (!filters.status) {
+  // "Open" on its own keeps the same one-card-per-series view.
+  if (statuses.every((v) => v === "published" || v === "registration_open")) {
     const nextIds = await nextSessionIdsBySeries();
     const existing = where.AND ? (Array.isArray(where.AND) ? where.AND : [where.AND]) : [];
     where.AND = [...existing, { OR: [{ seriesId: null }, { id: { in: nextIds } }] }];
@@ -154,7 +150,7 @@ export async function listTournaments(filters: TournamentListFilters) {
         game: true,
         organizer: { select: { id: true, orgName: true, socialLinks: true } },
       },
-      orderBy: { startAt: "asc" },
+      orderBy: [{ startAt: "asc" }, { id: "asc" }],
       skip: (page - 1) * limit,
       take: limit,
     }),
@@ -391,7 +387,7 @@ export async function publishTournament(tournamentId: string, organizerId: strin
     if (!host?.verified) {
       return {
         error: "institution_host_required" as const,
-        message: "Institution-only tournaments need a verified institute. Register yours under My institute.",
+        message: "Institution-only events need a verified institute. Register yours under My institute.",
       };
     }
   }
@@ -400,7 +396,7 @@ export async function publishTournament(tournamentId: string, organizerId: strin
   if (!venueIsComplete(tournament)) {
     return {
       error: "venue_incomplete" as const,
-      message: "Add the venue name, address and city before publishing a LAN tournament.",
+      message: "Add the venue name, address and city before publishing a LAN event.",
     };
   }
 
