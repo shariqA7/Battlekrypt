@@ -6,7 +6,7 @@
 // browser APIs (canvas) and only runs in the browser; if anything goes wrong it returns the
 // original file, so an upload never fails because of compression.
 
-export type ImagePreset = "photo" | "avatar" | "logo" | "proof" | "id";
+export type ImagePreset = "photo" | "avatar" | "logo" | "proof" | "id" | "result";
 
 export type CompressOptions = {
   /** Longest side in pixels; bigger pictures are scaled down, smaller ones are never enlarged. */
@@ -31,6 +31,10 @@ export const PRESETS: Record<ImagePreset, CompressOptions> = {
   proof: { maxDimension: 1800, quality: 0.85, skipBelowBytes: 1_500_000 },
   // ID documents and student cards: keep small print readable for the reviewer.
   id: { maxDimension: 2200, quality: 0.9 },
+  // Result screenshots read by the import (lib/result-import-model.ts): player names are small and stylised,
+  // so they stay sharp, but a raw phone screenshot is cut to about 1,600 px, which keeps every request well
+  // under the host's body limit and the image cost down.
+  result: { maxDimension: 1600, quality: 0.9 },
 };
 
 /** The preset a bucket gets unless the caller names one. */

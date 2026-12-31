@@ -8,6 +8,7 @@ import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Panel } from "@/components/ui/Panel";
 import ResultsTable from "@/components/tournaments/ResultsTable";
+import ResultImportPanel from "@/components/import/ResultImportPanel";
 import { toast } from "@/lib/toast";
 import { SCORING_LIMITS, ordinal, parseScoring, scoreRow, validateMatchRows, type Scoring } from "@/lib/scoring";
 import type { ResultsView } from "@/lib/services/match-results";
@@ -349,6 +350,11 @@ export default function ResultsPanel({
                   </div>
                 )}
                 {problem && rowsFor(m).length > 0 && <p className="font-sans text-[12px] text-bk-muted mt-2">{problem}</p>}
+                {canEdit && (
+                  <div className="mt-3">
+                    <ResultImportPanel key={m.id} matchRoomId={m.id} matchNumber={m.number} onApplied={() => router.refresh()} />
+                  </div>
+                )}
               </div>
             );
           })()}

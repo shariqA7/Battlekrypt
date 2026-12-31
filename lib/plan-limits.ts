@@ -49,6 +49,7 @@ export const LIMIT_KEYS = {
     maxSeriesDays: "limit",
     maxSlotsPerDay: "limit",
     maxRoomsPerGroup: "limit",
+    maxImportScansPerMonth: "count",
   },
   club: {
     maxEntriesPerGame: "limit",
@@ -102,6 +103,10 @@ export interface OrganizerLimits {
   // Match rooms (maps with their own ID and password) one group may have, or one session when it has
   // no groups. null = unlimited. Only limits ADDING rooms: a downgrade never removes existing ones.
   maxRoomsPerGroup: number | null;
+  // Result-screenshot import: how many screenshots the plan reads per calendar month (UTC). Always a
+  // finite number (0 = no import), so a broken row can never hand out unlimited scans. Scans bought in
+  // packs come on top of this.
+  maxImportScansPerMonth: number;
 }
 
 export interface ClubPlanLimits {
@@ -157,6 +162,7 @@ const FREE_DEFAULTS: LimitsByAudience = {
     maxSeriesDays: 0,
     maxSlotsPerDay: 0,
     maxRoomsPerGroup: 3,
+    maxImportScansPerMonth: 0,
   },
   club: {
     maxEntriesPerGame: 1,
@@ -201,6 +207,7 @@ const PAID_DEFAULTS: LimitsByAudience = {
     maxSeriesDays: 31,
     maxSlotsPerDay: 2,
     maxRoomsPerGroup: 4,
+    maxImportScansPerMonth: 1000,
   },
   club: {
     maxEntriesPerGame: null,

@@ -13,6 +13,7 @@ import { getDepositDue, getMyDeposits } from "@/lib/services/security-deposits";
 import { describeExtras, listPlanFields } from "@/lib/services/plan-fields";
 import { hasOpenPlanInvoice } from "@/lib/services/invoices";
 import Link from "next/link";
+import ImportScansSection from "./ImportScansSection";
 import { getMyCustomRequests } from "@/lib/services/custom-plans";
 
 const AUDIENCE_LABEL = { organizer: "Organizer", club: "Club", player: "Player" } as const;
@@ -157,6 +158,8 @@ export default async function PlansPage() {
                 {s.lastRejection.note ? `: ${s.lastRejection.note}` : "."}
               </p>
             )}
+
+            {s.audience === "organizer" && <ImportScansSection userId={user.id} paymentInstructions={settings.planPaymentInstructions ?? null} />}
 
             {s.audience === "organizer" && changeView && <ChangePlanCard view={changeView} />}
 

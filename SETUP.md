@@ -1070,3 +1070,29 @@ A region set in the Vercel dashboard is overridden by `vercel.json`.
   compares the exact file. Only larger screenshots are re-encoded.
 - Anything still over 10 MB (50 MB for video) after shrinking is refused with a clear message.
 - Public files are uploaded with a one-year cache header (their names are random and never reused).
+
+## Result-screenshot import (patch 10)
+
+An organizer uploads the in-game results screenshots of a match; a vision model (Claude Haiku) reads rank, player name and kills; the names are matched to the match's teams; the organizer reviews and applies. Applying saves results through the same path as typing them in.
+
+Run `npx prisma migrate deploy` to apply `20261214120000_result_import` and `20261214130000_result_import_overrides`.
+
+### Environment variables
+
+| Variable | Used for |
+|---|---|
+| `ANTHROPIC_API_KEY` | Server-side only, never `NEXT_PUBLIC_`. Reading is refused with "isn't set up yet" until it is set. |
+| `CRON_SECRET` | Also authorizes `/api/cron/import-reservations` (daily, gives back scans whose read never finished). |
+
+### How scans are counted
+- One scan = one screenshot that reached the model. A plan gives `maxImportScansPerMonth` per calendar month (UTC); scans bought in packs (`OrganizerProfile.packScans`) never expire and are spent after the plan's. Admin edits the monthly number per plan under Plans; a custom plan can set its own.
+- A scan is reserved before the call and given back if our side fails (model down, answer cut off, image refused). A screenshot the model read but that held no results stays counted. A copy of a file already in the same import is refused before anything is reserved.
+- Every read stores its tokens and cost (`ResultImportImage.costUsd`, from the prices in `lib/result-import-model.ts`: update them there when Anthropic's list changes).
+- `SiteSettings.importEnabled` switches the whole feature off.
+- Per-match tracking is not kept: only the monthly total per organizer.
+
+### Endpoints (organizer)
+`POST /api/organizer/match-rooms/:id/import` (start or reopen), `POST /api/organizer/imports/:id/screenshots` (one screenshot, multipart field `image`, at most 3.5 MB, JPEG/PNG/WebP), `GET|PATCH|DELETE /api/organizer/imports/:id` (review table / corrections / discard), `POST /api/organizer/imports/:id/apply`, `GET /api/organizer/import-balance`.
+
+### Tests
+`npx tsx scripts/result-import-test.ts` and `npx tsx scripts/result-import-model-test.ts` need no database.

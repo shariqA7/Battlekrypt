@@ -190,9 +190,9 @@ model GameRequest {
 
 model PlayerProfile {
   matchKills         PlayerMatchKills[]
-  id                 String              @id @default(uuid())
-  userId             String              @unique
-  user               User                @relation(fields: [userId], references: [id])
+  id                 String               @id @default(uuid())
+  userId             String               @unique
+  user               User                 @relation(fields: [userId], references: [id])
   stageSlotPurchases StageSlotPurchase[]
   ratingChanges      PlayerRatingChange[]
 
@@ -242,6 +242,7 @@ model PlayerProfile {
   parentalConsents ParentalConsent[]
   payoutMethod     PlayerPayoutMethod?
   institution      PlayerInstitution?
+  importAliases    ImportAlias[]
 
   // Subscription plan (Phase 5). Code of a Plan row; an expired paid plan
   // is treated as free at read time (lib/plans.ts), no cron needed.
@@ -474,6 +475,14 @@ model OrganizerProfile {
   featuredSlides FeaturedSlide[]
   institution    Institution?
 
+  // Result-screenshot import (see ResultImport): scans bought in packs and not yet used. They don't
+  // expire and are spent only after the plan's monthly scans run out.
+  packScans        Int               @default(0)
+  importUsage      ImportUsage[]
+  resultImports    ResultImport[]
+  scanPackRequests ScanPackRequest[]
+  importAliases    ImportAlias[]
+
   createdAt DateTime @default(now())
 }
 
@@ -594,6 +603,7 @@ enum PaymentKind {
   org_plan
   player_plan
   donation
+  scan_pack
   other
 }
 
@@ -1199,6 +1209,7 @@ model Tournament {
   votes                  TournamentVote[]
   featured               FeaturedTournament?
   stageSlotPurchases     StageSlotPurchase[]
+  resultImports          ResultImport[]
 
   @@unique([seriesId, sessionNo])
   @@unique([seriesId, startAt])
@@ -1310,6 +1321,7 @@ model MatchRoom {
   forfeitReason String?
 
   attempts  MatchRoomAttempt[]
+  imports   ResultImport[]
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
 
@@ -1708,6 +1720,12 @@ model SiteSettings {
   renewalLeadDays         Int      @default(7)
   // Players can rate an organizer (1-5 stars) after a completed event they took part in.
   organizerRatingsEnabled Boolean  @default(true)
+  // Result-screenshot import. importEnabled is the master switch (off = nobody can start a scan).
+  // A pack adds scanPackSize scans for scanPackPriceAmount; blank price = packs not for sale yet.
+  importEnabled           Boolean  @default(true)
+  scanPackSize            Int      @default(1000)
+  scanPackPriceAmount     Decimal? @db.Decimal(14, 2)
+  scanPackPriceCurrency   String?
   // Donations: people give to the platform's community fund; admins decide how it is used.
   donationsEnabled        Boolean  @default(true)
   // Default for the general fund: only users and organizations on a paid plan ("verified") may give.
@@ -3003,6 +3021,7 @@ enum ProofKind {
   invoice // an invoice payment, reviewed by an admin
   club_fee // a club's paid-plan fee, reviewed by an admin
   donation // a donation to the community fund, reviewed by an admin
+  scan_pack // a pack of result-import scans, reviewed by an admin
 }
 
 model ProofFingerprint {
@@ -3709,14 +3728,14 @@ model StageSlotPurchase {
   paymentProofUrl  String?
   paymentReference String?
 
-  decidedAt    DateTime?
-  rejectReason String?
-  refundStatus RefundStatus @default(not_applicable)
+  decidedAt           DateTime?
+  rejectReason        String?
+  refundStatus        RefundStatus @default(not_applicable)
   // When the organizer last acted on the refund, and what the buyer said about it arriving.
   refundDecidedAt     DateTime?
   refundReceivedAt    DateTime?
   refundNotReceivedAt DateTime?
-  createdAt    DateTime     @default(now())
+  createdAt           DateTime     @default(now())
 
   @@index([stageId, status])
   @@index([playerId])
@@ -3774,4 +3793,145 @@ model PlayerRatingChange {
 
   @@unique([playerId, tournamentId])
   @@index([playerId, gameId, mode, createdAt])
+}
+
+// ------------------------------------------------------------
+// RESULT-SCREENSHOT IMPORT
+// An organizer uploads the in-game results screenshots of one match; a vision model reads rank, player
+// name and kills; the names are matched to the match's registered teams; the organizer reviews and
+// applies. Only screenshots that actually reach the model use up scans, and a scan that fails on our
+// side is given back. Plans carry the monthly allowance (Plan.limits.maxImportScansPerMonth); packs
+// bought on top live in OrganizerProfile.packScans. See lib/import-quota.ts and lib/result-import-match.ts.
+// ------------------------------------------------------------
+
+// Plan scans used by one organizer in one calendar month (UTC). The month resets by itself: a new month
+// just means a new row.
+model ImportUsage {
+  organizerId String
+  organizer   OrganizerProfile @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  month       String // "2026-12"
+  used        Int              @default(0)
+
+  @@id([organizerId, month])
+}
+
+enum ImportStatus {
+  draft // screenshots are being added / reviewed
+  applied // results were written to the match
+  discarded
+}
+
+// One match's import: the screenshots, the merged table the organizer reviews, and what was applied.
+model ResultImport {
+  id           String           @id @default(uuid())
+  organizerId  String
+  organizer    OrganizerProfile @relation(fields: [organizerId], references: [id])
+  tournamentId String
+  tournament   Tournament       @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  matchRoomId  String
+  matchRoom    MatchRoom        @relation(fields: [matchRoomId], references: [id], onDelete: Cascade)
+  createdById  String
+
+  status    ImportStatus @default(draft)
+  // The organizer's corrections to what was read (see Overrides in lib/result-import-match.ts), kept apart
+  // from the rows so adding another screenshot never loses them.
+  overrides Json?
+  // When applied: a snapshot of the table that was written, for the record.
+  merged    Json?
+  appliedAt DateTime?
+
+  images ResultImportImage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizerId, createdAt])
+  @@index([matchRoomId, status])
+}
+
+enum ScanSource {
+  plan // counted against the plan's monthly allowance
+  pack // taken from the organizer's bought scans
+}
+
+enum ScanStatus {
+  reserved // a scan is held while the model is being called
+  done // read successfully: the scan is used
+  failed // our side failed: the scan was given back
+}
+
+// One screenshot. The sha256 stops the same file being added to the same import twice. Token counts and
+// cost are kept for every call, so real spending can be seen and the quotas tuned.
+model ResultImportImage {
+  id       String       @id @default(uuid())
+  importId String
+  import   ResultImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  sha256   String
+
+  status     ScanStatus @default(reserved)
+  source     ScanSource
+  // The month (UTC, "2026-12") a plan scan was taken from, so giving it back returns it to the right month.
+  usageMonth String
+  // What the model read, before matching: { rows: [{ rank, name, kills }], skipped: [lines that weren't rows] }.
+  rows       Json?
+  error      String?
+
+  model           String?
+  inputTokens     Int?
+  outputTokens    Int?
+  cacheReadTokens Int?
+  costUsd         Decimal? @db.Decimal(10, 6)
+
+  createdAt DateTime @default(now())
+
+  @@unique([importId, sha256])
+  @@index([importId])
+  @@index([createdAt])
+}
+
+// A name the organizer matched by hand once ("Mojojojo" is this player): remembered so the next import
+// recognises it. Keyed by the name with decoration stripped (ignKey in lib/fraggers.ts).
+model ImportAlias {
+  id          String           @id @default(uuid())
+  organizerId String
+  organizer   OrganizerProfile @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  key         String
+  playerId    String
+  player      PlayerProfile    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+
+  @@unique([organizerId, key])
+  @@index([playerId])
+}
+
+enum ScanPackStatus {
+  pending
+  approved
+  rejected
+}
+
+// An organizer buys scans: pays outside the app, uploads proof, an admin approves and the scans are
+// added to OrganizerProfile.packScans (same screenshot-proof flow as plan requests).
+model ScanPackRequest {
+  id               String           @id @default(uuid())
+  organizerId      String
+  organizer        OrganizerProfile @relation(fields: [organizerId], references: [id])
+  userId           String
+  packs            Int
+  // Snapshots from the time of the request, so later price or pack-size changes don't alter it.
+  scans            Int
+  priceAmount      Decimal          @db.Decimal(14, 2)
+  priceCurrency    String
+  proofUrl         String
+  paymentReference String?
+
+  status       ScanPackStatus @default(pending)
+  adminNote    String?
+  reviewedById String?
+  reviewedAt   DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@index([organizerId, status])
 }

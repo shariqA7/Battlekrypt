@@ -56,6 +56,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { href: "/admin/custom-plans", label: "Custom plan requests", icon: "plans", badgeKeys: ["customPlans"] },
       { href: "/admin/invoices", label: "Invoices", icon: "payments", badgeKeys: ["invoices"] },
       { href: "/admin/payments", label: "Payments", icon: "payments" },
+      { href: "/admin/import", label: "Screenshot import", icon: "plans" },
       { href: "/admin/ledger", label: "Ledger", icon: "payments" },
       { href: "/admin/deposits", label: "Deposits", icon: "deposits" },
       { href: "/admin/donations", label: "Donations", icon: "donations", badgeKeys: ["donations"] },
