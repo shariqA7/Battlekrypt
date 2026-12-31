@@ -12,6 +12,7 @@
 //   expense / tax_payment
 //                  admins with Ledger (a ledger expense receipt, a tax payment slip)
 //   donation       the donor; admins with Donations
+//   scan_pack      the organizer who paid; admins with Payments (a pack of result-import scans)
 import { prisma } from "@/lib/prisma";
 import { loadStaffContext } from "@/lib/services/staff";
 import { hasAccess, type AdminArea } from "@/lib/staff-permissions";
@@ -20,10 +21,10 @@ import { createServiceClient } from "@/lib/supabase/admin";
 
 export type ProofKindParam =
   | "registration" | "plan_request" | "club_fee" | "invoice" | "dispute"
-  | "challenge_proof" | "challenge_receipt" | "challenge_dispute" | "expense" | "tax_payment" | "donation";
+  | "challenge_proof" | "challenge_receipt" | "challenge_dispute" | "expense" | "tax_payment" | "donation" | "scan_pack";
 export const PROOF_KINDS: ProofKindParam[] = [
   "registration", "plan_request", "club_fee", "invoice", "dispute",
-  "challenge_proof", "challenge_receipt", "challenge_dispute", "expense", "tax_payment", "donation",
+  "challenge_proof", "challenge_receipt", "challenge_dispute", "expense", "tax_payment", "donation", "scan_pack",
 ];
 
 export type ProofAccessResult = { value: string } | { error: "not_found" | "forbidden" };
@@ -142,6 +143,11 @@ export async function authorizeProofView(input: {
       const d = await prisma.donation.findUnique({ where: { id }, select: { proofUrl: true, userId: true } });
       if (!d) return gone;
       return d.userId === uid || (await isStaffFor(uid, "donations")) ? { value: d.proofUrl } : no;
+    }
+    case "scan_pack": {
+      const k = await prisma.scanPackRequest.findUnique({ where: { id }, select: { proofUrl: true, userId: true } });
+      if (!k) return gone;
+      return k.userId === uid || (await isStaffFor(uid, "payments")) ? { value: k.proofUrl } : no;
     }
   }
 }

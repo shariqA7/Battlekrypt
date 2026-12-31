@@ -4,5 +4,6 @@ export const PAYMENT_KINDS = [
   { value: "org_plan", label: "Organization plan" },
   { value: "player_plan", label: "Player plan" },
   { value: "donation", label: "Donation" },
+  { value: "scan_pack", label: "Import scan pack" },
   { value: "other", label: "Other" },
 ] as const;
