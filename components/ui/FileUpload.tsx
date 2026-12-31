@@ -14,6 +14,19 @@ const MAX_BYTES = 10 * 1024 * 1024; // pictures and documents, after shrinking
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 const mb = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1);
 
+// 0 when the browser can't read the length, so an unusual file isn't blocked (the size limit still applies).
+function videoSeconds(file: File) {
+  return new Promise<number>((resolve) => {
+    const video = document.createElement("video");
+    const url = URL.createObjectURL(file);
+    const done = (seconds: number) => { URL.revokeObjectURL(url); resolve(Number.isFinite(seconds) ? seconds : 0); };
+    video.preload = "metadata";
+    video.onloadedmetadata = () => done(video.duration);
+    video.onerror = () => done(0);
+    video.src = url;
+  });
+}
+
 interface FileUploadProps {
   bucket: string;
   pathPrefix: string; // e.g. "payment-proofs" or "banners"
@@ -31,6 +44,8 @@ interface FileUploadProps {
   // own gentler presets, everything else is "photo". Use "avatar" for profile photos and "logo"
   // for logos / game art (crisper, keeps transparency).
   preset?: ImagePreset;
+  // Videos longer than this are refused. Checked in the browser only.
+  maxVideoSeconds?: number;
 }
 
 export default function FileUpload({
@@ -42,6 +57,7 @@ export default function FileUpload({
   isPrivate = false,
   ownerFolder = false,
   preset,
+  maxVideoSeconds,
 }: FileUploadProps) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,6 +72,12 @@ export default function FileUpload({
     setUploading(true);
     setError(null);
     setFileName(picked.name);
+
+    if (maxVideoSeconds && picked.type.startsWith("video/") && (await videoSeconds(picked)) > maxVideoSeconds) {
+      setError(`That video is too long. The limit is ${maxVideoSeconds / 60} minutes.`);
+      setUploading(false);
+      return;
+    }
 
     const file = picked.type.startsWith("image/")
       ? await compressImage(picked, PRESETS[preset ?? presetForBucket(bucket)])

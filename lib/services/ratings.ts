@@ -2,6 +2,7 @@
 // in_progress -> completed (see updateTournamentStatus) — never for
 // Leagues/Scrims, and never re-run automatically if a placement is
 // corrected after completion (see awardTournamentRatings's doc comment).
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 // Retune here for now — not yet in the admin-configurable settings table
@@ -123,29 +124,37 @@ export async function awardTournamentRatings(tournamentId: string) {
   // Apply all changes in one transaction — either every unit's rating
   // moves, or (on some failure) none does, so the field never ends up
   // half-updated.
-  await prisma.$transaction(
-    rated.map((unit) => {
-      // Field average EXCLUDING this unit's own rating, so a single
-      // dominant player doesn't drag down their own expected-score
-      // baseline just by being rated highly.
-      const fieldAvgExcludingSelf =
-        fieldSize > 1 ? (totalRating - unit.rating) / (fieldSize - 1) : unit.rating;
-      const newRating = computeNewRating(unit, entryCount, fieldAvgExcludingSelf);
+  const writes: Prisma.PrismaPromise<unknown>[] = [];
+  for (const unit of rated) {
+    // Field average EXCLUDING this unit's own rating, so a single
+    // dominant player doesn't drag down their own expected-score
+    // baseline just by being rated highly.
+    const fieldAvgExcludingSelf =
+      fieldSize > 1 ? (totalRating - unit.rating) / (fieldSize - 1) : unit.rating;
+    const newRating = computeNewRating(unit, entryCount, fieldAvgExcludingSelf);
 
-      return unit.playerId
-        ? prisma.playerGameRating.upsert({
-            where: {
-              playerId_gameId_mode: { playerId: unit.playerId, gameId: tournament.gameId, mode: tournament.mode },
-            },
-            create: { playerId: unit.playerId, gameId: tournament.gameId, mode: tournament.mode, rating: newRating },
-            update: { rating: newRating },
-          })
-        : prisma.clubTeam.update({
-            where: { id: unit.clubTeamId! },
-            data: { rating: newRating },
-          });
-    })
-  );
+    if (unit.playerId) {
+      writes.push(
+        prisma.playerGameRating.upsert({
+          where: {
+            playerId_gameId_mode: { playerId: unit.playerId, gameId: tournament.gameId, mode: tournament.mode },
+          },
+          create: { playerId: unit.playerId, gameId: tournament.gameId, mode: tournament.mode, rating: newRating },
+          update: { rating: newRating },
+        }),
+        // History for the player's stats page: one row per player per tournament (a re-run just refreshes it).
+        prisma.playerRatingChange.upsert({
+          where: { playerId_tournamentId: { playerId: unit.playerId, tournamentId } },
+          create: { playerId: unit.playerId, gameId: tournament.gameId, mode: tournament.mode, tournamentId, ratingBefore: unit.rating, ratingAfter: newRating },
+          update: { ratingAfter: newRating },
+        })
+      );
+    } else {
+      writes.push(prisma.clubTeam.update({ where: { id: unit.clubTeamId! }, data: { rating: newRating } }));
+    }
+  }
+  await prisma.$transaction(writes);
+
 }
 
 // Spec §9: "Club ranking = aggregated per-game tournament points across its

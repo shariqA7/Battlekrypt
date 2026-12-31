@@ -7,6 +7,8 @@ import DonationsReview from "./DonationsReview";
 import CampaignsPanel from "./CampaignsPanel";
 import AllocatePanel from "./AllocatePanel";
 import DonationSettings from "./DonationSettings";
+import PledgesAdmin from "./PledgesAdmin";
+import { getPledgeSummary, listPledgesAdmin } from "@/lib/services/donation-pledges";
 
 const money = (r: Record<string, number>) => {
   const parts = Object.entries(r).filter(([, v]) => v !== 0).map(([c, v]) => formatMoney(v, c));
@@ -16,13 +18,15 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "
 
 export default async function AdminDonationsPage() {
   await requireAdminPage("donations");
-  const [fund, pending, campaigns, allocations, recent, settings] = await Promise.all([
+  const [fund, pending, campaigns, allocations, recent, settings, pledgeSummary, pledges] = await Promise.all([
     getFundSummary(),
     listPendingDonations(),
     listCampaignsAdmin(),
     listAllocations(15),
     listRecentDonations(10),
     getDonationSettings(),
+    getPledgeSummary(),
+    listPledgesAdmin(),
   ]);
 
   return (
@@ -41,6 +45,15 @@ export default async function AdminDonationsPage() {
 
       <Panel title="Waiting for review">
         <DonationsReview items={pending} />
+      </Panel>
+
+      <Panel title="Monthly gifts">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+          <Stat label="Monthly supporters" value={pledgeSummary.supporters} hint={`${pledgeSummary.active} active, ${pledgeSummary.paused} paused`} />
+          <Stat label="Pledged each month" value={money(pledgeSummary.committed)} hint="active pledges only" />
+          <Stat label="Due now" value={pledgeSummary.dueNow} hint="reminders go out daily" />
+        </div>
+        <PledgesAdmin rows={pledges} />
       </Panel>
 
       <Panel title="Campaigns">

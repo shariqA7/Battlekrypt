@@ -1809,10 +1809,14 @@ export async function updateTournamentStatus(
     return { error: "invalid_transition" as const, allowed };
   }
 
-  const updated = await prisma.tournament.update({
-    where: { id: tournamentId },
+  // Move it only if nobody else moved it first. Two requests arriving together (a double click, a retry) used to
+  // both pass the check above and both run what follows, so ratings could be awarded twice.
+  const moved = await prisma.tournament.updateMany({
+    where: { id: tournamentId, status: tournament.status },
     data: { status: newStatus as TournamentStatus, ...(newStatus === "completed" ? { completedAt: new Date() } : {}) },
   });
+  if (moved.count !== 1) return { error: "invalid_transition" as const, allowed: [] as string[] };
+  const updated = await prisma.tournament.findUniqueOrThrow({ where: { id: tournamentId } });
 
   // Rating only moves once results are final (spec §9) — this transition
   // is one-way (nothing goes FROM completed back to in_progress), so this

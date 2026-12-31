@@ -147,6 +147,7 @@ export const API_FOLDER_AREAS: Record<string, AdminArea | null> = {
   invoices: "payments", "invoice-settings": "payments", "payment-methods": "payments", "payment-channels": "payments",
   expenses: "ledger", ledger: "ledger", "tax-payments": "ledger",
   "payment-disputes": "approvals",
+  marketplace: "approvals", "marketplace-settings": "settings",
   deposits: "deposits",
   donations: "donations", "donation-campaigns": "donations", "fund-allocations": "donations", "donation-settings": "donations",
   currencies: "currencies",

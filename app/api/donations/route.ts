@@ -1,5 +1,6 @@
 // POST /api/donations — give to the community fund or a campaign.
-// body: { campaignId?, amount, currency, proofUrl, reference (the transaction ID), message?, anonymous? }
+// body: { campaignId?, amount, currency, proofUrl, reference (the transaction ID), message?, anonymous?,
+//         recurring? (true = make this the first of a monthly pledge), pledgeId? (this is one month's payment on a pledge) }
 // The donation waits for an admin to approve it.
 import { NextResponse } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/player-helpers";
@@ -22,6 +23,8 @@ export async function POST(request: Request) {
     reference: b.reference,
     message: b.message,
     anonymous: b.anonymous,
+    recurring: b.recurring === true,
+    pledgeId: typeof b.pledgeId === "string" ? b.pledgeId : undefined,
   });
   if ("error" in result) return donationError(result);
   return NextResponse.json(result.data, { status: 201 });

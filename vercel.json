@@ -4,6 +4,14 @@
   ],
   "crons": [
     {
+      "path": "/api/cron/id-market",
+      "schedule": "45 6 * * *"
+    },
+    {
+      "path": "/api/cron/donation-pledges",
+      "schedule": "0 6 * * *"
+    },
+    {
       "path": "/api/cron/identity-retention",
       "schedule": "0 3 * * *"
     },

@@ -1,7 +1,6 @@
 // Human-readable bullet points for a plan's limits — shown on the plans
 // page. Keep in sync with LIMIT_KEYS in lib/plans.ts. Flags for features
-// that don't exist yet (merch store, priority registration, extended stats,
-// advanced analytics, priority support, enhanced profile) are listed as
+// that don't exist yet (merch store, enhanced profile) are listed as
 // "coming soon" rather than promised as live.
 
 import type { PlanAudience } from "@prisma/client";
@@ -33,8 +32,7 @@ export function describeLimits(audience: PlanAudience, l: Limits): string[] {
     if (l.merchStore) out.push("Merch store (coming soon)");
     if (l.enhancedProfile) out.push("Enhanced club profile (coming soon)");
   } else {
-    if (l.priorityRegistration) out.push("Early access to event slots (coming soon)");
-    if (l.extendedStats) out.push("Extended, exportable stats (coming soon)");
+    if (l.extendedStats) out.push("Extended, exportable stats");
   }
   out.push(
     l.maxChallengesPerMonth === null

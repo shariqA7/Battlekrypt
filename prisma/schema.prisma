@@ -153,6 +153,8 @@ model Game {
   websiteUrl       String?
   sortOrder        Int      @default(0) // lower first, within a genre
   isFeatured       Boolean  @default(false)
+  // Accounts of this game may be listed on the Game ID marketplace (admin decides, game by game).
+  allowIdSales     Boolean  @default(false)
 
   tournaments   Tournament[]
   gameRequests  GameRequest[]
@@ -1708,6 +1710,12 @@ model SiteSettings {
   // wired in: invoices are then paid by screenshot proof and an admin marks them paid.
   paymentGatewayEnabled   Boolean  @default(false)
   // Default tax on new invoices, in percent. Each invoice stores its own rate, so changing
+  // Game ID marketplace (pilot). OFF until an admin switches it on. Listings may need an admin's review first.
+  idMarketEnabled         Boolean  @default(false)
+  idMarketNeedsReview     Boolean  @default(true)
+  // The platform's fee on each completed sale: a percentage of the price, with a minimum (in the listing's currency).
+  idMarketFeePercent      Decimal  @default(5) @db.Decimal(5, 2)
+  idMarketFeeMin          Decimal  @default(1) @db.Decimal(14, 2)
   // this never alters an invoice that was already issued.
   invoiceTaxRate          Decimal  @default(0) @db.Decimal(5, 2)
   invoiceTaxLabel         String   @default("Tax")
@@ -2858,6 +2866,7 @@ enum InvoiceSource {
   admin_manual
   renewal
   plan_change
+  marketplace_fee
 }
 
 enum InvoiceLineKind {
@@ -3173,11 +3182,15 @@ model Donation {
   reviewedById String?
   reviewedAt   DateTime?
 
+  // The monthly pledge this payment belongs to, if any (see DonationPledge).
+  pledgeId String?
+
   createdAt DateTime @default(now())
 
   @@index([status, createdAt])
   @@index([userId, createdAt])
   @@index([campaignId, status])
+  @@index([pledgeId])
 }
 
 // How the fund was used: an admin records each use (a prize pool, a giveaway, running costs).
@@ -3934,4 +3947,168 @@ model ScanPackRequest {
 
   @@index([status, createdAt])
   @@index([organizerId, status])
+}
+
+enum PledgeStatus {
+  active
+  paused
+  cancelled
+}
+
+// A monthly donation pledge. There is no payment gateway for gifts (donors pay outside the app and upload proof),
+// so a pledge is a promise plus reminders: each month the donor is reminded, pays, uploads proof, and an admin
+// approves it like any other donation. Nothing is ever charged automatically. See lib/donation-pledges.ts.
+model DonationPledge {
+  id             String       @id @default(uuid())
+  userId         String
+  campaignId     String?
+  amount         Decimal      @db.Decimal(14, 2)
+  currency       String
+  anonymous      Boolean      @default(false)
+  status         PledgeStatus @default(active)
+  nextDueAt      DateTime
+  remindersSent  Int          @default(0)
+  lastRemindedAt DateTime?
+  cancelledAt    DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([userId, status])
+  @@index([status, nextDueAt])
+}
+
+// ------------------------------------------------------------
+// GAME ID MARKETPLACE (pilot). Verified organizers list game accounts at a fixed price or as an auction.
+// The platform never holds money: buyer and seller deal directly, the platform records the sale and bills
+// the seller a fee by invoice. See lib/id-market.ts and lib/services/id-market.ts.
+// ------------------------------------------------------------
+
+enum IdSaleType {
+  fixed
+  auction
+}
+
+enum IdListingStatus {
+  pending_review // waiting for an admin
+  active // buyable, or taking bids
+  reserved // fixed price: held for one buyer
+  awarded // auction ended: offered to a bidder (highest first, then the next)
+  sold
+  ended_unsold
+  cancelled
+  rejected
+  disputed
+}
+
+enum IdOfferState {
+  none
+  offered
+  accepted
+  expired
+  skipped
+}
+
+enum IdMediaKind {
+  image
+  video
+}
+
+model IdListing {
+  id            String          @id @default(uuid())
+  sellerUserId  String
+  organizerId   String
+  gameId        String
+  title         String
+  description   String
+  saleType      IdSaleType
+  status        IdListingStatus @default(pending_review)
+  currency      String
+  fixedPrice    Decimal?        @db.Decimal(14, 2)
+  startPrice    Decimal?        @db.Decimal(14, 2)
+  minIncrement  Decimal?        @db.Decimal(14, 2)
+  durationHours Int?
+  endsAt        DateTime?
+  extensions    Int             @default(0)
+  // Shown only to the buyer who has the deal, never publicly.
+  sellerContact String
+  // The fee terms as they were when the listing was made.
+  feePercent    Decimal         @db.Decimal(5, 2)
+  feeMin        Decimal         @db.Decimal(14, 2)
+  currentBid    Decimal?        @db.Decimal(14, 2)
+  bidCount      Int             @default(0)
+
+  reviewNote   String?
+  reviewedById String?
+  reviewedAt   DateTime?
+
+  // The current deal: the fixed-price buyer, or the auction bidder who is being offered the account.
+  dealBuyerId      String?
+  dealAmount       Decimal?  @db.Decimal(14, 2)
+  dealBuyerContact String?
+  dealOfferedAt    DateTime?
+  dealAcceptedAt   DateTime?
+  dealExpiresAt    DateTime?
+  dealExtended     Boolean   @default(false)
+  handedOverAt     DateTime?
+  confirmDueAt     DateTime?
+  soldAt           DateTime?
+
+  disputeReason       String?
+  disputeOpenedAt     DateTime?
+  disputeOutcome      String? // for_buyer | for_seller
+  disputeNote         String?
+  disputeResolvedById String?
+  disputeResolvedAt   DateTime?
+
+  feeAmount    Decimal?  @db.Decimal(14, 2)
+  feeInvoiceId String?
+  feeVoidedAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  media IdListingMedia[]
+  bids  IdBid[]
+
+  @@index([status, endsAt])
+  @@index([gameId, status])
+  @@index([sellerUserId])
+  @@index([dealBuyerId])
+}
+
+model IdListingMedia {
+  id        String      @id @default(uuid())
+  listingId String
+  listing   IdListing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  kind      IdMediaKind
+  url       String
+  sortOrder Int         @default(0)
+
+  @@index([listingId])
+}
+
+model IdBid {
+  id         String       @id @default(uuid())
+  listingId  String
+  listing    IdListing    @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  bidderId   String
+  amount     Decimal      @db.Decimal(14, 2)
+  // How the seller can reach this bidder. Seen only by the seller, and only for the bidder being offered the account.
+  contact    String
+  offerState IdOfferState @default(none)
+  offeredAt  DateTime?
+  createdAt  DateTime     @default(now())
+
+  @@index([listingId, amount])
+  @@index([bidderId])
+}
+
+// A winner who never responds, or a buyer who vanishes, earns a strike. Three in 90 days stops them bidding or buying.
+model IdBuyerStrike {
+  id        String   @id @default(uuid())
+  userId    String
+  listingId String
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
