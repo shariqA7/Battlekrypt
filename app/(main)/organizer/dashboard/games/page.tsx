@@ -24,7 +24,7 @@ export default async function OrganizerGamesPage() {
   const requests = await getMyGameRequests(organizerProfile.id);
 
   return (
-    <main className="flex-1 px-5 sm:px-6 py-10 max-w-lg mx-auto w-full">
+    <main className="bk-glass-page flex-1 px-5 sm:px-6 py-10 max-w-lg mx-auto w-full">
       <SectionHeading className="mb-3">Request a game</SectionHeading>
       <p className="font-sans text-bk-body text-sm mb-6 pl-[19px]">
         Don&apos;t see your game in the list? Request it here — an admin will

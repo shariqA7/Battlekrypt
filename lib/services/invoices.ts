@@ -284,7 +284,7 @@ function toRow(i: Prisma.InvoiceGetPayload<{ include: typeof withParts }>): Invo
 
 export type InvoiceFilter = "all" | "open" | "proof_submitted" | "overdue" | "paid" | "waived" | "cancelled";
 
-export async function listInvoicesPage({ q, cursor, limit }: PageQuery, filter: InvoiceFilter = "all"): Promise<Page<InvoiceRow>> {
+export async function listInvoicesPage({ q, cursor, limit }: PageQuery, filter: InvoiceFilter | InvoiceFilter[] = "all"): Promise<Page<InvoiceRow>> {
   const now = new Date();
   const where: Prisma.InvoiceWhereInput = {};
   if (q) {
@@ -293,15 +293,15 @@ export async function listInvoicesPage({ q, cursor, limit }: PageQuery, filter: 
       { organizer: { orgName: { contains: q, mode: "insensitive" } } },
     ];
   }
-  if (filter === "open") where.status = { in: [...OPEN] };
-  else if (filter === "proof_submitted") where.status = "proof_submitted";
-  else if (filter === "paid") where.status = "paid";
-  else if (filter === "waived") where.status = "waived";
-  else if (filter === "cancelled") where.status = "cancelled";
-  else if (filter === "overdue") {
-    where.status = { in: [...OPEN] };
-    where.dueDate = { not: null, lt: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) };
-  }
+  // Several choices show invoices matching any of them.
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const conditions = (Array.isArray(filter) ? filter : [filter]).flatMap((f): Prisma.InvoiceWhereInput[] => {
+    if (f === "all") return [];
+    if (f === "open") return [{ status: { in: [...OPEN] } }];
+    if (f === "overdue") return [{ status: { in: [...OPEN] }, dueDate: { not: null, lt: today } }];
+    return [{ status: f }];
+  });
+  if (conditions.length) where.AND = [{ OR: conditions }];
   const rows = await prisma.invoice.findMany({
     where,
     orderBy: [{ issuedAt: "desc" }, { id: "asc" }],

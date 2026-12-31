@@ -191,6 +191,46 @@ p, h1, h2, h3, h4, li, td, th, label {
   }
 }
 
+/* ---- Glass panels ---- */
+.bk-glass {
+  background: color-mix(in srgb, var(--bk-surface) 72%, transparent);
+  border: 1px solid var(--bk-border);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+/* Add to a page's <main> to give every boxed panel inside it the glass look.
+   Only background and shape change, so highlight border colours still show. */
+.bk-glass-page {
+  position: relative;
+  isolation: isolate;
+}
+/* An open pop-up or side sheet must still cover the whole screen. */
+.bk-glass-page:has([role="dialog"]) {
+  isolation: auto;
+}
+.bk-glass-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 30% at 10% 35%, color-mix(in srgb, var(--bk-gold-from) 16%, transparent), transparent 70%),
+    radial-gradient(55% 30% at 90% 70%, color-mix(in srgb, var(--bk-gold-to) 16%, transparent), transparent 70%);
+}
+.bk-glass-page :is(.border, .bk-glass) {
+  border-radius: 14px;
+}
+.bk-glass-page li.bk-glass {
+  border-radius: 999px;
+}
+.bk-glass-page .border:is(.bg-bk-surface, .bg-bk-bg):not(:has([role="dialog"])) {
+  background-color: color-mix(in srgb, var(--bk-surface) 70%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
 /* ---- Admin: scroll without a visible scrollbar (sidebar) ---- */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

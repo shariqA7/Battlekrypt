@@ -58,7 +58,7 @@ export default async function OrganizerDashboard() {
       <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-8">
         <DashboardTop />
       </div>
-      <main className="flex-1 px-4 sm:px-6 py-8 sm:py-10 max-w-3xl mx-auto w-full">
+      <main className="bk-glass-page flex-1 px-4 sm:px-6 py-8 sm:py-10 max-w-3xl mx-auto w-full">
         <div className="flex flex-wrap items-center gap-4 mb-6">
           <InitialTile kind="org" name={organizerProfile.orgName} size={52} />
           <SectionHeading className="!text-[22px] sm:!text-[26px] break-words min-w-0 flex-1">

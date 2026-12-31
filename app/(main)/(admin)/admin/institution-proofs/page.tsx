@@ -1,13 +1,14 @@
+import { pick } from "@/lib/pick";
+import FilterBar from "@/components/ui/FilterBar";
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin-page";
 import { listInstitutionProofs } from "@/lib/services/institution-proofs";
 import { Badge } from "@/components/ui/Badge";
 import { Panel } from "@/components/ui/Panel";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/Button";
 import AdminProofLink from "./AdminProofLink";
 
 const STATUSES = ["pending", "approved", "rejected"] as const;
-type Status = (typeof STATUSES)[number];
 
 export default async function AdminInstitutionProofsPage({
   searchParams,
@@ -16,7 +17,7 @@ export default async function AdminInstitutionProofsPage({
 }) {
   await requireAdminPage("institutions");
   const sp = await searchParams;
-  const status = STATUSES.includes(sp.status as Status) ? (sp.status as Status) : undefined;
+  const status = pick(sp.status, STATUSES);
   const { rows, total, page, pages } = await listInstitutionProofs({
     q: sp.q,
     status,
@@ -26,7 +27,7 @@ export default async function AdminInstitutionProofsPage({
   const link = (p: number) => {
     const qs = new URLSearchParams();
     if (sp.q) qs.set("q", sp.q);
-    if (status) qs.set("status", status);
+    if (status.length) qs.set("status", status.join(","));
     if (p > 1) qs.set("page", String(p));
     const s = qs.toString();
     return `/admin/institution-proofs${s ? `?${s}` : ""}`;
@@ -40,27 +41,12 @@ export default async function AdminInstitutionProofsPage({
         dispute needs it: every view is recorded in the admin action log.
       </p>
 
-      <form className="flex flex-wrap gap-2 items-center" action="/admin/institution-proofs">
-        <input
-          name="q"
-          defaultValue={sp.q ?? ""}
-          placeholder="Tournament, institute, player or e-mail"
-          className="flex-1 min-w-[200px] bg-bk-bg border border-bk-border text-bk-heading text-[13px] font-sans px-3 h-[44px] sm:h-[38px]"
-        />
-        <select
-          name="status"
-          defaultValue={status ?? ""}
-          className="bg-bk-bg border border-bk-border text-bk-heading text-[13px] font-sans px-3 h-[44px] sm:h-[38px]"
-        >
-          <option value="">Any status</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <Button type="submit">Search</Button>
-      </form>
+      <FilterBar
+        searchKey="q"
+        searchPlaceholder="Tournament, institute, player or e-mail"
+        className=""
+        filters={[{ key: "status", label: "Status", options: STATUSES.map((s) => ({ value: s, label: s.charAt(0).toUpperCase() + s.slice(1) })) }]}
+      />
 
       <p className="font-sans text-[12px] text-bk-muted">
         {total} entr{total === 1 ? "y" : "ies"} with an ID photo

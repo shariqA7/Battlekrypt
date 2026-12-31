@@ -43,10 +43,9 @@ import AdSlot from "@/components/ui/AdSlot";
 import { TierBadge, Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Eyebrow, SectionHeading } from "@/components/ui/Panel";
-import { CalendarIcon, CoinIcon } from "@/components/ui/icons";
+import { CalendarIcon } from "@/components/ui/icons";
 import { notFound } from "next/navigation";
 import { getBranding } from "@/lib/services/branding";
-import { BrandLogo } from "@/components/ui/BannerImage";
 
 const label = (v: string) => v.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
@@ -113,22 +112,19 @@ export default async function TournamentDetailPage({
   return (
     <>
       <TrackView tournamentId={tournament.id} />
-      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6">
+      <main className="bk-glass-page flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6">
         {/* ---------------- hero ---------------- */}
-        <header className="relative pt-10 sm:pt-14 pb-10 sm:pb-12 border-b border-bk-border">
-          {!bannerUrl && (
-            <div aria-hidden className="absolute inset-y-0 right-0 -z-10 hidden sm:flex items-center pr-10 lg:pr-16 opacity-25">
-              <BrandLogo symbolOnly className="h-40 w-auto" />
-            </div>
-          )}
+        <header className="relative isolate mt-6 overflow-hidden rounded-3xl p-3 sm:p-8">
           {bannerUrl && (
             <>
+              {/* Blurred backdrop, then the whole banner, uncropped and with nothing on top of it. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={bannerUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-25 -z-10" />
-              <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-bk-bg via-bk-bg/90 to-bk-bg/30" />
+              <img src={bannerUrl} alt="" className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover blur-2xl" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={bannerUrl} alt={`${tournament.name} banner`} className="mx-auto mb-5 block w-full max-w-[720px] rounded-2xl" />
             </>
           )}
-
+          <div className="bk-glass rounded-2xl p-4 sm:p-6">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-5">
             <TierBadge tier={tournament.competitiveTier} />
             {range && (
@@ -152,70 +148,59 @@ export default async function TournamentDetailPage({
             {tournament.country && <Badge tone="neutral">{countryName(tournament.country)}</Badge>}
           </div>
 
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-            <div className="min-w-0">
-              <h1 className="font-sans font-extrabold text-[38px] leading-[1.05] sm:text-6xl lg:text-[68px] tracking-tight text-bk-gold-light break-words">
-                {tournament.name}
-              </h1>
-              {tournament.description && (
-                <p className="mt-5 max-w-3xl font-sans text-[17px] sm:text-[20px] leading-relaxed text-bk-body">{tournament.description}</p>
-              )}
-
-              <dl className="mt-7 flex flex-wrap gap-x-9 gap-y-4">
-                {[
-                  ["Game", tournament.game.name],
-                  ["Mode", label(tournament.mode)],
-                  ["Format", label(tournament.format)],
-                  [
-                    "Entry fee",
-                    tournament.entryType === "free"
-                      ? "Free"
-                      : tournament.entryFeeAmount
-                        ? formatMoney(tournament.entryFeeAmount, tournament.entryFeeCurrency ?? "PKR")
-                        : "—",
-                  ],
-                  ["Teams", seatsLine({ taken: tournament._count.registrations, totalSeats: tournament.maxTeams, waiting: seats?.waiting ?? 0 })],
-                ].map(([k, v]) => (
-                  <div key={k}>
-                    <dt>
-                      <Eyebrow className="text-bk-muted">{k}</Eyebrow>
-                    </dt>
-                    <dd className="mt-1 font-mono text-[16px] text-bk-heading">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-
-            <div className="lg:text-right">
-              {hasPrize && (
-                <>
-                  <Eyebrow>Total prize pool</Eyebrow>
-                  <p className="mt-2 flex items-center lg:justify-end gap-3 font-mono font-bold text-[34px] sm:text-[48px] leading-none text-bk-gold">
-                    <CoinIcon size={32} className="shrink-0" />
-                    <span>{formatMoney(tournament.prizePoolAmount!, prizeCurrency)}</span>
-                  </p>
-                </>
-              )}
-              <div className={hasPrize ? "mt-6" : ""}>
-                {cta.kind === "join" ? (
-                  <ButtonLink href={`/tournaments/${tournament.slug}/join`} size="lg" className="w-full lg:w-auto lg:min-w-[260px]">
-                    {cta.label}
-                  </ButtonLink>
-                ) : (
-                  <p className="inline-flex items-center justify-center w-full lg:w-auto lg:min-w-[260px] h-[52px] px-8 border border-bk-border font-sans font-bold text-[14px] uppercase tracking-[1.2px] text-bk-muted">
-                    {cta.label}
-                  </p>
-                )}
-              </div>
-              <ShareLinks path={`/tournaments/${tournament.slug}`} title={tournament.name} className="mt-4" />
-              {series && (
-                <p className="font-sans text-[12px] text-bk-body mt-3">
-                  Part of <Link href={`/scrims/${series.slug}`} className="text-bk-gold-light underline">{series.name}</Link>. See all sessions.
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h1 className="min-w-0 font-sans font-extrabold text-[32px] leading-tight sm:text-5xl tracking-tight text-bk-gold-light break-words">
+              {tournament.name}
+            </h1>
+            {hasPrize && (
+              <div className="ml-auto text-right">
+                <p className="font-sans text-[12px] text-bk-muted">Prize pool</p>
+                <p className="font-mono font-bold text-[34px] sm:text-[42px] leading-none text-bk-gold">
+                  {formatMoney(tournament.prizePoolAmount!, prizeCurrency)}
                 </p>
-              )}
-            </div>
+              </div>
+            )}
           </div>
+          {tournament.description && (
+            <p className="mt-4 max-w-3xl font-sans text-[16px] sm:text-[18px] leading-relaxed text-bk-body">{tournament.description}</p>
+          )}
+
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {[
+              ["Game", tournament.game.name],
+              ["Mode", label(tournament.mode)],
+              ["Teams", seatsLine({ taken: tournament._count.registrations, totalSeats: tournament.maxTeams, waiting: seats?.waiting ?? 0 })],
+            ].map(([k, v]) => (
+              <li key={k} className="bk-glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-sans text-[14px] text-bk-heading">
+                <span className="text-[12px] text-bk-muted">{k}</span>
+                {v}
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-5 flex flex-wrap items-center gap-4">
+            {cta.kind === "join" ? (
+              <ButtonLink href={`/tournaments/${tournament.slug}/join`} className="rounded-xl px-7">
+                {cta.label}
+              </ButtonLink>
+            ) : (
+              <p className="rounded-xl border border-bk-border px-6 py-2.5 font-sans font-bold text-[13px] text-bk-muted">{cta.label}</p>
+            )}
+            <p className="font-sans text-[14px] text-bk-muted">
+              Entry fee{" "}
+              <span className="font-bold text-[16px] text-bk-heading">
+                {tournament.entryType === "free" ? "Free" : tournament.entryFeeAmount ? formatMoney(tournament.entryFeeAmount, tournament.entryFeeCurrency ?? "PKR") : "—"}
+              </span>
+            </p>
+          </div>
+          <ShareLinks path={`/tournaments/${tournament.slug}`} title={tournament.name} className="mt-5" />
+          {series && (
+            <p className="font-sans text-[12px] text-bk-body mt-3">
+              Part of <Link href={`/scrims/${series.slug}`} className="text-bk-gold-light underline">{series.name}</Link>. See all sessions.
+            </p>
+          )}
           <MyEntryPanel tournamentId={tournament.id} paymentInstructions={tournament.paymentInstructions} />
+          </div>
         </header>
 
         {/* ---------------- body ---------------- */}

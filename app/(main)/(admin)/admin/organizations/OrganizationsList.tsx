@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import FilterBar from "@/components/ui/FilterBar";
 import InfiniteList, { type Column } from "@/components/admin/InfiniteList";
 import type { Page } from "@/components/admin/useInfiniteSearch";
 import type { OrgRow } from "@/lib/services/admin-organizations";
@@ -66,7 +67,9 @@ const columns: Column<OrgRow>[] = [
 ];
 
 export default function OrganizationsList({ initial }: { initial: Page<OrgRow> }) {
-  const [type, setType] = useState("");
+  // Both types picked means the same as no filter.
+  const picked = (useSearchParams().get("type") ?? "").split(",").filter(Boolean);
+  const type = picked.length === 1 ? picked[0] : "";
   return (
     <InfiniteList<OrgRow>
       endpoint="/api/admin/organizations"
@@ -78,16 +81,11 @@ export default function OrganizationsList({ initial }: { initial: Page<OrgRow> }
       rowHref={(o) => `/admin/organizations/${o.id}`}
       empty="No organizations or institutes match."
       toolbar={
-        <select
-          value={type}
-          onChange={(e) => setType(e.target.value)}
-          aria-label="Show"
-          className="bg-bk-bg border border-bk-border text-bk-heading text-[13px] font-sans px-3 h-[40px]"
-        >
-          <option value="">All types</option>
-          <option value="organization">Organizations</option>
-          <option value="institute">Institutes</option>
-        </select>
+        <FilterBar
+          showSearch={false}
+          className=""
+          filters={[{ key: "type", label: "Type", options: [{ value: "organization", label: "Organizations" }, { value: "institute", label: "Institutes" }] }]}
+        />
       }
     />
   );

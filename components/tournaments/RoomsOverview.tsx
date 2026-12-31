@@ -16,8 +16,12 @@ export default function RoomsOverview({ seats, fallbackStart }: { seats: PublicS
               <span className="font-sans font-bold text-[14px] text-bk-heading">{r.label}</span>
               <span className={`font-sans text-[11px] uppercase tracking-[0.8px] ${r.seatsLeft === 0 ? "text-bk-live" : "text-bk-teal"}`}>{seatsLeftText(r.seatsLeft)}</span>
             </div>
-            {at && <p className="font-sans text-[12px] text-bk-muted mt-0.5"><LocalDate iso={at} format="long" /></p>}
-            <div className="mt-2 h-1.5 bg-bk-border" role="img" aria-label={`${r.taken} of ${r.capacity} seats taken`}>
+            {at && (
+              <p className="mt-2 inline-flex rounded-full border border-bk-border bg-bk-surface px-3 py-1 font-sans text-[12px] text-bk-heading">
+                <LocalDate iso={at} format="long" />
+              </p>
+            )}
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-bk-border" role="img" aria-label={`${r.taken} of ${r.capacity} seats taken`}>
               <div className={`h-full ${r.seatsLeft === 0 ? "bg-bk-live" : "bg-bk-gold-light"}`} style={{ width: `${pct}%` }} />
             </div>
             <p className="font-mono text-[11px] text-bk-muted mt-1">{r.taken}/{r.capacity}</p>

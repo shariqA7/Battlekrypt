@@ -1,66 +1,47 @@
 "use client";
 
-// Same URL-query-param pattern as app/(main)/(public)/tournaments/FilterBar.tsx
-// — filters are shareable links, the actual fetch stays server-side in
-// page.tsx. Spec §10 calls for game/tournament/organizer filters; organizer
-// filtering is handled via a direct link (see the organizer profile page's
-// "See live matches" link) rather than a picker, since there's no
-// organizer-search endpoint yet.
-import { useState, useEffect } from "react";
+// The shared filter and search, plus the "one organizer only" note that comes from a direct link.
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import FilterBar, { type FilterDef } from "@/components/ui/FilterBar";
 
-interface Game {
-  id: string;
-  name: string;
-}
+const opts = (pairs: [string, string][]) => pairs.map(([value, label]) => ({ value, label }));
 
 export default function LiveFilterBar({ organizerName }: { organizerName?: string }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const [games, setGames] = useState<Game[]>([]);
-  const [game, setGame] = useState(searchParams.get("game") ?? "");
-  const organizerId = searchParams.get("organizerId") ?? "";
+  const params = useSearchParams();
+  const [games, setGames] = useState<{ name: string }[]>([]);
 
   useEffect(() => {
     fetch("/api/games")
       .then((r) => r.json())
-      .then((data) => setGames(data.data ?? []));
+      .then((data) => setGames(data.data ?? []))
+      .catch(() => setGames([]));
   }, []);
 
-  function applyGame(value: string) {
-    setGame(value);
-    const query = new URLSearchParams();
-    if (value) query.set("game", value);
-    if (organizerId) query.set("organizerId", organizerId);
-    router.push(`/live${query.toString() ? `?${query.toString()}` : ""}`);
+  const filters: FilterDef[] = [
+    { key: "game", label: "Game", options: games.map((g) => ({ value: g.name, label: g.name })) },
+    { key: "type", label: "Type", options: opts([["tournament", "Tournament"], ["league", "League"], ["scrim", "Scrim"]]) },
+    { key: "mode", label: "Mode", options: opts([["solo", "Solo"], ["duo", "Duo"], ["squad", "Squad"]]) },
+    { key: "entryType", label: "Entry", options: opts([["free", "Free"], ["paid", "Paid"]]) },
+    { key: "venueType", label: "Venue", options: opts([["online", "Online"], ["lan", "LAN"], ["hybrid", "Hybrid"]]) },
+  ];
+
+  function showEveryone() {
+    const next = new URLSearchParams(params.toString());
+    next.delete("organizerId");
+    router.push(next.size ? `/live?${next}` : "/live");
   }
 
   return (
-    <div className="flex items-center gap-2 mb-6 flex-wrap">
-      <select
-        value={game}
-        onChange={(e) => applyGame(e.target.value)}
-        className="bg-bk-surface border border-bk-border text-bk-heading text-[12px] font-sans px-2 h-[36px]"
-      >
-        <option value="">All games</option>
-        {games.map((g) => (
-          <option key={g.id} value={g.name}>
-            {g.name}
-          </option>
-        ))}
-      </select>
-
-      {organizerId && (
-        <span className="bg-bk-surface border border-bk-border text-bk-body font-sans text-[11px] px-3 py-1.5 flex items-center gap-2">
+    <>
+      {params.get("organizerId") && (
+        <p className="bk-glass mb-3 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-sans text-[12px] text-bk-body">
           {organizerName ?? "This organizer"} only
-          <button
-            onClick={() => router.push(`/live${game ? `?game=${encodeURIComponent(game)}` : ""}`)}
-            className="text-bk-muted underline"
-          >
-            Clear
-          </button>
-        </span>
+          <button type="button" onClick={showEveryone} className="text-bk-muted underline">Clear</button>
+        </p>
       )}
-    </div>
+      <FilterBar filters={filters} searchPlaceholder="Search live matches..." />
+    </>
   );
 }
