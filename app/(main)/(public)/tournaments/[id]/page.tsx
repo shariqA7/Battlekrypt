@@ -114,17 +114,22 @@ export default async function TournamentDetailPage({
       <TrackView tournamentId={tournament.id} />
       <main className="bk-glass-page flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6">
         {/* ---------------- hero ---------------- */}
-        <header className="relative isolate mt-6 overflow-hidden rounded-3xl p-3 sm:p-8">
+        {/* The banner is the background, shown whole at its own shape, with the details over its lower part. */}
+        <header className={`relative isolate mt-4 sm:mt-6 grid grid-cols-1 overflow-hidden rounded-3xl border border-bk-border ${bannerUrl ? "bg-black" : ""}`}>
           {bannerUrl && (
             <>
-              {/* Blurred backdrop, then the whole banner, uncropped and with nothing on top of it. */}
+              {/* Blurred copy fills the sides when the banner is narrower than the page. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={bannerUrl} alt="" className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover blur-2xl" />
+              <img src={bannerUrl} alt="" className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover blur-2xl opacity-60" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={bannerUrl} alt={`${tournament.name} banner`} className="mx-auto mb-5 block w-full max-w-[720px] rounded-2xl" />
+              <img src={bannerUrl} alt={`${tournament.name} banner`} className="[grid-area:1/1] block h-auto w-full max-h-[760px] self-start object-contain" />
             </>
           )}
-          <div className="bk-glass rounded-2xl p-4 sm:p-6">
+          <div
+            className={`[grid-area:1/1] min-w-0 self-end p-4 sm:p-8 ${
+              bannerUrl ? "bk-on-image mt-[45vw] sm:mt-[320px] bg-gradient-to-t from-black/95 via-black/80 to-transparent pt-16 sm:pt-20 text-bk-body" : "bk-glass"
+            }`}
+          >
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-5">
             <TierBadge tier={tournament.competitiveTier} />
             {range && (
@@ -149,7 +154,7 @@ export default async function TournamentDetailPage({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="min-w-0 font-sans font-extrabold text-[32px] leading-tight sm:text-5xl tracking-tight text-bk-gold-light break-words">
+            <h1 className="min-w-0 font-sans font-extrabold text-[28px] leading-tight sm:text-4xl xl:text-5xl tracking-tight text-bk-heading break-words">
               {tournament.name}
             </h1>
             {hasPrize && (
@@ -169,6 +174,7 @@ export default async function TournamentDetailPage({
             {[
               ["Game", tournament.game.name],
               ["Mode", label(tournament.mode)],
+              ["Format", label(tournament.format)],
               ["Teams", seatsLine({ taken: tournament._count.registrations, totalSeats: tournament.maxTeams, waiting: seats?.waiting ?? 0 })],
             ].map(([k, v]) => (
               <li key={k} className="bk-glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-sans text-[14px] text-bk-heading">
@@ -199,9 +205,9 @@ export default async function TournamentDetailPage({
               Part of <Link href={`/scrims/${series.slug}`} className="text-bk-gold-light underline">{series.name}</Link>. See all sessions.
             </p>
           )}
-          <MyEntryPanel tournamentId={tournament.id} paymentInstructions={tournament.paymentInstructions} />
           </div>
         </header>
+        <MyEntryPanel tournamentId={tournament.id} paymentInstructions={tournament.paymentInstructions} />
 
         {/* ---------------- body ---------------- */}
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] py-10 sm:py-12">

@@ -7,7 +7,9 @@
    app/layout.tsx; --font-sans / --font-mono are declared below.
    ============================================================ */
 
-:root {
+/* .bk-on-image keeps text and controls laid over a picture dark in both themes. */
+:root,
+.bk-on-image {
   color-scheme: dark;
 
   /* Tailwind's font-sans / font-mono utilities resolve to these variables. */

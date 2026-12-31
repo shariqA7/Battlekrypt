@@ -41,7 +41,7 @@ const STATUS: Record<string, { label: string; color: string } | undefined> = {
   cancelled: { label: "Cancelled", color: "bg-[#c62828]" },
 };
 
-const PILL = "inline-flex items-center rounded-full border border-white/25 bg-white/15 backdrop-blur-md px-3 py-1 font-sans text-[12px] font-semibold capitalize";
+const PILL = "inline-flex items-center rounded-full border border-bk-border bg-bk-surface px-2.5 py-1 font-sans text-[12px] font-semibold text-bk-body capitalize";
 
 export default function TournamentCard({ t }: { t: CardTournament }) {
   const status = STATUS[t.status];
@@ -59,41 +59,38 @@ export default function TournamentCard({ t }: { t: CardTournament }) {
 
   const pills = [t.game.name, t.type, t.mode, ...tags, t.maxTeams ? `${t.registrationCount ?? 0}/${t.maxTeams} teams` : null].filter(Boolean) as string[];
 
-  // Text sits on the picture, so it stays light in both themes.
+  // Poster on top, details on a theme surface so both themes stay readable.
   return (
     <Link
       href={`/tournaments/${t.slug}`}
-      className="group relative flex h-full min-h-[440px] flex-col justify-end overflow-hidden rounded-[18px] border border-bk-border bg-[#16130b] text-white transition duration-300 hover:border-bk-gold-from hover:shadow-2xl motion-safe:hover:-translate-y-1 motion-safe:hover:scale-[1.02]"
+      className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[18px] border border-bk-border bg-bk-surface transition duration-300 hover:border-bk-gold-from hover:shadow-xl motion-safe:hover:-translate-y-1"
     >
-      <div aria-hidden className="absolute inset-0 scale-125 blur-xl opacity-60">
-        <BannerImage src={t.bannerUrl} className="w-full h-full" />
-      </div>
-      <div className="absolute inset-x-0 top-0 h-[210px] flex items-center pt-10 transition-transform duration-500 motion-safe:group-hover:scale-105">
-        <BannerImage src={t.bannerUrl} className="w-full aspect-video max-h-full !object-contain" />
-      </div>
-
-      <div className="absolute inset-x-3.5 top-3.5 flex justify-end">
-        {status && <span className={`rounded-full px-3 py-1 font-sans text-[12px] font-bold ${status.color}`}>{status.label}</span>}
+      <div className="relative h-48 sm:h-52 overflow-hidden border-b border-bk-border">
+        <div aria-hidden className="absolute inset-0 scale-125 blur-xl opacity-40">
+          <BannerImage src={t.bannerUrl} className="w-full h-full" />
+        </div>
+        <BannerImage src={t.bannerUrl} className="relative w-full h-full !object-contain" />
+        {status && <span className={`absolute right-3 top-3 rounded-full px-3 py-1 font-sans text-[12px] font-bold text-white ${status.color}`}>{status.label}</span>}
       </div>
 
-      <div className="relative mt-[190px] bg-gradient-to-b from-transparent via-black/85 to-black/95 p-4 pt-10">
+      <div className="flex flex-1 flex-col p-4">
         {t.competitiveTier && <TierBadge tier={t.competitiveTier} />}
-        <h3 className="font-sans font-bold text-[18px] leading-snug break-words">{t.name}</h3>
-        <p className="font-mono text-[12px] text-white/80 mt-1">{t.startAt ? <LocalDate iso={new Date(t.startAt).toISOString()} /> : "TBA"}</p>
+        <h3 className="font-sans font-bold text-[18px] leading-snug text-bk-heading break-words group-hover:text-bk-gold-light">{t.name}</h3>
+        <p className="font-mono text-[12px] text-bk-muted mt-1">{t.startAt ? <LocalDate iso={new Date(t.startAt).toISOString()} /> : "TBA"}</p>
         {prize && (
           <p className="mt-3">
-            <span className="block font-sans text-[11px] text-white/80">Prize pool</span>
-            <span className="font-mono font-bold text-[22px] leading-tight text-[#f4c842]">{prize}</span>
+            <span className="block font-sans text-[11px] text-bk-muted">Prize pool</span>
+            <span className="font-mono font-bold text-[22px] leading-tight text-bk-gold-light">{prize}</span>
           </p>
         )}
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        <div className="my-3 flex flex-wrap gap-1.5">
           {pills.map((p) => (
             <span key={p} className={PILL}>{p}</span>
           ))}
         </div>
-        <div className="mt-3 flex items-center justify-between border-t border-white/20 pt-2.5 font-sans text-[13px]">
-          <span className="text-white/80">Entry fee</span>
-          <span className="font-bold text-[15px]">{t.entryType === "paid" && t.entryFeeAmount ? fee : "Free"}</span>
+        <div className="mt-auto flex items-center justify-between border-t border-bk-border-soft pt-3 font-sans text-[13px]">
+          <span className="text-bk-muted">Entry fee</span>
+          <span className="font-bold text-[15px] text-bk-heading">{t.entryType === "paid" && t.entryFeeAmount ? fee : "Free"}</span>
         </div>
       </div>
     </Link>

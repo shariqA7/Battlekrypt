@@ -53,7 +53,7 @@ export default function TournamentList({ initial, total, query }: { initial: Car
         {failed ? (
           <button type="button" onClick={loadMore} className="rounded-xl border border-bk-border px-4 py-2 text-bk-heading">Couldn&apos;t load more. Try again</button>
         ) : done ? (
-          `You've reached the end. ${total} tournament${total !== 1 ? "s" : ""} found.`
+          `You've reached the end. ${total} event${total !== 1 ? "s" : ""} found.`
         ) : (
           "Loading more..."
         )}
