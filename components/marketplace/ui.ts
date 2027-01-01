@@ -5,6 +5,6 @@ export const ghost = "inline-block border border-bk-border text-bk-heading font-
 export const panel = "border border-bk-border bg-bk-surface p-4";
 export const STATUS: Record<string, string> = {
   pending_review: "Waiting for review", rejected: "Not approved", active: "Live", reserved: "Reserved",
-  awarded: "Offered to a bidder", disputed: "In dispute", sold: "Sold", ended_unsold: "Ended unsold", cancelled: "Cancelled",
+  awarded: "Offered to a bidder", disputed: "In dispute", negotiating: "Waiting for an agreed price", sold: "Sold", ended_unsold: "Ended unsold", cancelled: "Cancelled",
 };
 export const when = (d: string | Date | null) => (d ? new Date(d).toLocaleString() : "");

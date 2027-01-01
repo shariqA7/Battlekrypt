@@ -6,9 +6,9 @@ import { input, label, primary } from "@/components/marketplace/ui";
 
 type Media = { kind: "image" | "video"; url: string };
 
-export default function SellForm({ games, currencies }: { games: { id: string; name: string }[]; currencies: string[] }) {
+export default function SellForm({ games, currencies, organizations }: { games: { id: string; name: string }[]; currencies: string[]; organizations?: { id: string; name: string }[] }) {
   const router = useRouter();
-  const [f, setF] = useState({ gameId: "", title: "", description: "", saleType: "fixed", currency: currencies[0] ?? "USD", fixedPrice: "", startPrice: "", minIncrement: "", durationHours: "24", sellerContact: "" });
+  const [f, setF] = useState({ gameId: "", title: "", description: "", saleType: "fixed", currency: currencies[0] ?? "USD", fixedPrice: "", startPrice: "", minIncrement: "", durationHours: "24", sellerContact: "", organizerId: "" });
   const [media, setMedia] = useState<Media[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,7 +33,7 @@ export default function SellForm({ games, currencies }: { games: { id: string; n
     if (!media.length) return setError("Add at least one picture or video.");
     setBusy(true); setError("");
     try {
-      const r = await fetch("/api/marketplace/listings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, media }) });
+      const r = await fetch(organizations ? "/api/marketplace/offers" : "/api/marketplace/listings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, media }) });
       const j = await r.json();
       if (r.ok) return router.push(`/marketplace/${j.id}`);
       setError(j.error?.message ?? "The listing wasn’t saved.");
@@ -43,7 +43,8 @@ export default function SellForm({ games, currencies }: { games: { id: string; n
 
   return (
     <form onSubmit={submit} className="max-w-xl mx-auto px-4 py-8 font-sans text-bk-body">
-      <h1 className="text-2xl font-bold text-bk-heading">Sell an account</h1>
+      <h1 className="text-2xl font-bold text-bk-heading">{organizations ? "Sell to an organization" : "Sell an account"}</h1>
+      {organizations && select("organizerId", "Organization", [["", "Choose an organization"], ...organizations.map((o): [string, string] => [o.id, o.name])])}
       {select("gameId", "Game", [["", "Choose a game"], ...games.map((g): [string, string] => [g.id, g.name])])}
       {field("title", "Title", { minLength: 3, maxLength: 100 })}
       <label className={label}>Description (rank, level, items, region)
@@ -61,18 +62,18 @@ export default function SellForm({ games, currencies }: { games: { id: string; n
         {!hasVideo && <FileUpload bucket="tournament-assets" pathPrefix="id-market" accept="video/mp4,video/webm" maxVideoSeconds={180} label="Add video" onUploaded={(url) => setMedia((m) => [...m, { kind: "video", url }])} />}
       </div>
 
-      {select("saleType", "How to sell", [["fixed", "Fixed price"], ["auction", "Auction"]])}
+      {!organizations && select("saleType", "How to sell", [["fixed", "Fixed price"], ["auction", "Auction"]])}
       {select("currency", "Currency", currencies.map((c): [string, string] => [c, c]))}
-      {f.saleType === "fixed" ? field("fixedPrice", "Price", { type: "number", min: "0.01", step: "0.01" }) : (
+      {f.saleType === "fixed" ? field("fixedPrice", organizations ? "Asking price" : "Price", { type: "number", min: "0.01", step: "0.01" }) : (
         <>
           {field("startPrice", "Starting price", { type: "number", min: "0.01", step: "0.01" })}
           {field("minIncrement", "Minimum raise per bid", { type: "number", min: "0.01", step: "0.01" })}
           {field("durationHours", "Duration in hours (1 to 336)", { type: "number", min: 1, max: 336, step: 0.25 })}
         </>
       )}
-      {field("sellerContact", "Your contact (only your buyer sees it)", { minLength: 5, maxLength: 120 })}
+      {field("sellerContact", "Your contact (shared once a price is agreed)", { minLength: 5, maxLength: 120 })}
       {error && <p role="alert" className="text-bk-live text-[13px] mt-3">{error}</p>}
-      <button className={`${primary} mt-5`} disabled={busy}>{busy ? "Submitting…" : "Submit listing"}</button>
+      <button className={`${primary} mt-5`} disabled={busy}>{busy ? "Submitting…" : organizations ? "Send offer" : "Submit listing"}</button>
     </form>
   );
 }

@@ -3985,6 +3985,7 @@ model DonationPledge {
 enum IdSaleType {
   fixed
   auction
+  offer // a player selling to one organization
 }
 
 enum IdListingStatus {
@@ -3997,6 +3998,7 @@ enum IdListingStatus {
   cancelled
   rejected
   disputed
+  negotiating // a player offered their account to one organization; no price agreed yet
 }
 
 enum IdOfferState {
@@ -4041,6 +4043,8 @@ model IdListing {
   reviewedAt   DateTime?
 
   // The current deal: the fixed-price buyer, or the auction bidder who is being offered the account.
+  // Player offers: organizerId is the buying organization, which pays the fee. This is its counter-offer.
+  counterAmount    Decimal?  @db.Decimal(14, 2)
   dealBuyerId      String?
   dealAmount       Decimal?  @db.Decimal(14, 2)
   dealBuyerContact String?

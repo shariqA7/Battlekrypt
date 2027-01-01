@@ -70,6 +70,7 @@ export async function sellerEligibility(userId: string, now = new Date()): Promi
   if (!settings.enabled) return { ok: false, reason: "market_off", message: "The Game ID marketplace isn't open yet." };
   const org = await prisma.organizerProfile.findUnique({ where: { userId } });
   if (!org) return { ok: false, reason: "not_organizer", message: "Only organizers can list game IDs." };
+  if (org.reportsPausedAt) return { ok: false, reason: "reports_paused", message: "Your selling is paused while player reports are reviewed. Contact support." };
   const plan = await resolvePlan("organizer", org, now);
   if (!plan.isPaid) return { ok: false, reason: "paid_plan_required", message: "Selling game IDs needs a paid organizer plan." };
   const idn = await prisma.identityVerification.findUnique({ where: { organizerId: org.id }, select: { status: true, validUntil: true } });
@@ -167,7 +168,7 @@ export async function reviewListing(adminId: string, id: string, approve: boolea
 export async function cancelListing(userId: string, id: string): Promise<Fail | { data: { id: string } }> {
   const l = await prisma.idListing.findUnique({ where: { id } });
   if (!l || l.sellerUserId !== userId) return fail("not_found", "Listing not found.", 404);
-  if (!["pending_review", "active"].includes(l.status)) return fail("not_allowed", "This listing can't be cancelled now.");
+  if (!["pending_review", "active", "negotiating"].includes(l.status)) return fail("not_allowed", "This listing can't be cancelled now.");
   if (l.saleType === "auction" && l.bidCount > 0) return fail("has_bids", "An auction with bids can't be cancelled.");
   const claimed = await prisma.idListing.updateMany({ where: { id, status: l.status, bidCount: 0 }, data: { status: "cancelled" } });
   return claimed.count === 1 ? { data: { id } } : fail("not_allowed", "This listing can't be cancelled now.");
@@ -217,7 +218,7 @@ async function finishSale(listingId: string, now: Date): Promise<boolean> {
   if (claimed.count !== 1) return false;
   await issueFeeInvoice(listingId);
   await Promise.all([
-    notify(l.sellerUserId, { type: "id_market", title: "Sale completed", body: `${l.title} sold for ${formatMoney(price, l.currency)}. Your fee is ${formatMoney(fee, l.currency)}.`, href: `/marketplace/${listingId}` }),
+    notify(l.sellerUserId, { type: "id_market", title: "Sale completed", body: `${l.title} sold for ${formatMoney(price, l.currency)}.${l.saleType === "offer" ? "" : ` Your fee is ${formatMoney(fee, l.currency)}.`}`, href: `/marketplace/${listingId}` }),
     l.dealBuyerId ? notify(l.dealBuyerId, { type: "id_market", title: "Purchase completed", body: l.title, href: `/marketplace/${listingId}` }) : Promise.resolve(),
   ]);
   return true;
@@ -444,6 +445,9 @@ export async function getListingView(id: string, viewerId: string | null, now = 
   });
   if (!l) return null;
   const isSeller = viewerId === l.sellerUserId;
+  const offer = l.saleType === "offer" ? await offerParties(l.organizerId, l.sellerUserId) : null;
+  // A player's offer is private to the player and the organization it was sent to.
+  if (offer && !isSeller && viewerId !== offer.orgUserId) return null;
   const isDealBuyer = !!viewerId && l.dealBuyerId === viewerId;
   // Not yet approved or turned down: only the seller (and later an admin) may see it.
   if (["pending_review", "rejected"].includes(l.status) && !isSeller) return null;
@@ -462,7 +466,10 @@ export async function getListingView(id: string, viewerId: string | null, now = 
     title: l.title,
     description: l.description,
     game,
-    sellerName: org?.orgName ?? "Seller",
+    sellerName: offer ? offer.playerName : org?.orgName ?? "Seller",
+    offer: offer
+      ? { organization: org?.orgName ?? "Organization", isBuyer: viewerId === offer.orgUserId, asking: num(l.fixedPrice)!, counter: num(l.counterAmount), feePercent: num(l.feePercent)!, feeMin: num(l.feeMin)! }
+      : null,
     saleType: l.saleType,
     status: l.status,
     currency: l.currency,
@@ -572,4 +579,105 @@ export async function listMyPurchases(userId: string) {
     orderBy: { dealOfferedAt: "desc" }, take: 100,
     select: { id: true, title: true, status: true, currency: true, dealAmount: true },
   });
+}
+
+// ---------------- a player selling to one organization ----------------
+
+async function offerParties(organizerId: string, playerId: string) {
+  const [org, player] = await Promise.all([
+    prisma.organizerProfile.findUnique({ where: { id: organizerId }, select: { userId: true } }),
+    prisma.user.findUnique({ where: { id: playerId }, select: { displayName: true } }),
+  ]);
+  return { orgUserId: org?.userId ?? "", playerName: player?.displayName ?? "Player" };
+}
+
+/** Organizations that meet the same bar as sellers, so a player can offer them an account. */
+export async function listOfferOrganizations(viewerId: string) {
+  const orgs = await prisma.organizerProfile.findMany({ where: { userId: { not: viewerId }, identity: { status: "approved" } }, select: { id: true, userId: true, orgName: true }, orderBy: { orgName: "asc" }, take: 200 });
+  const ok = await Promise.all(orgs.map((o) => sellerEligibility(o.userId)));
+  return orgs.filter((_, i) => ok[i].ok).map((o) => ({ id: o.id, name: o.orgName }));
+}
+
+export async function createOffer(userId: string, input: ListingInput & { organizerId?: unknown }, now = new Date()): Promise<Fail | { data: { id: string } }> {
+  const blocked = await buyerEligibility(userId, now);
+  if (blocked) return blocked;
+  const org = typeof input.organizerId === "string" ? await prisma.organizerProfile.findUnique({ where: { id: input.organizerId }, select: { id: true, userId: true } }) : null;
+  if (!org || org.userId === userId || !(await sellerEligibility(org.userId, now)).ok) return fail("organization_unavailable", "That organization can't take offers right now.", 400);
+  const mediaHost = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname : null;
+  const clean = cleanListing({ ...input, saleType: "fixed" }, mediaHost);
+  if (!clean.ok) return fail("validation_error", clean.message, 400);
+  const d = clean.data;
+  if (!(await prisma.game.findFirst({ where: { id: d.gameId, isApproved: true, allowIdSales: true }, select: { id: true } }))) return fail("game_not_allowed", "Accounts of that game can't be sold here.", 400);
+  const lost = await prisma.idListing.count({ where: { sellerUserId: userId, disputeOutcome: "for_buyer", disputeResolvedAt: { gte: new Date(now.getTime() - SELLER_LOSS_DAYS * DAY) } } });
+  if (lost >= SELLER_LOSS_LIMIT) return fail("seller_blocked", "Your selling is paused after disputes decided against you. Contact support.", 403);
+  const open = await prisma.idListing.count({ where: { sellerUserId: userId, status: { in: ["negotiating", "reserved", "disputed"] } } });
+  if (open >= MAX_OPEN_LISTINGS) return fail("too_many_listings", `You can have ${MAX_OPEN_LISTINGS} open offers at once.`);
+  const settings = await getMarketSettings();
+  const l = await prisma.idListing.create({
+    data: {
+      sellerUserId: userId, organizerId: org.id, gameId: d.gameId, title: d.title, description: d.description,
+      saleType: "offer", status: "negotiating", currency: d.currency, fixedPrice: d.fixedPrice, sellerContact: d.sellerContact,
+      feePercent: settings.feePercent, feeMin: settings.feeMin,
+      media: { create: d.media.map((m, i) => ({ kind: m.kind, url: m.url, sortOrder: i })) },
+    },
+  });
+  await notify(org.userId, { type: "id_market", title: "A player wants to sell you an account", body: l.title, href: `/marketplace/${l.id}` });
+  return { data: { id: l.id } };
+}
+
+/** The organization accepts, counters or rejects; the player accepts a counter. Agreeing locks the price. */
+export async function answerOffer(userId: string, id: string, input: { action?: unknown; amount?: unknown; contact?: unknown }, now = new Date()): Promise<Fail | { data: { id: string } }> {
+  const l = await prisma.idListing.findUnique({ where: { id } });
+  const parties = l && l.saleType === "offer" ? await offerParties(l.organizerId, l.sellerUserId) : null;
+  const isOrg = parties?.orgUserId === userId;
+  if (!l || !parties || (!isOrg && l.sellerUserId !== userId)) return fail("not_found", "Offer not found.", 404);
+  if (l.status !== "negotiating") return fail("not_allowed", "This offer is already closed.");
+  const other = isOrg ? l.sellerUserId : parties.orgUserId;
+  const tell = (title: string) => notify(other, { type: "id_market", title, body: l.title, href: `/marketplace/${id}` });
+  // Matching on the amounts too means nobody can accept a price that changed while they were looking at it.
+  const where = { id, status: "negotiating" as const, counterAmount: l.counterAmount };
+  const changed = fail("changed", "This offer just changed. Check it again.");
+
+  if (isOrg && input.action === "reject") {
+    if ((await prisma.idListing.updateMany({ where, data: { status: "rejected" } })).count !== 1) return changed;
+    await tell("Your offer was turned down");
+    return { data: { id } };
+  }
+
+  let price = l.counterAmount;
+  let contact = l.dealBuyerContact;
+  if (isOrg) {
+    const elig = await sellerEligibility(userId, now);
+    if (!elig.ok) return fail(elig.reason, elig.message, 403);
+    contact = cleanContact(input.contact);
+    if (!contact) return fail("contact_required", "Add how the player can reach you.", 400);
+    if (input.action === "counter") {
+      const amount = Math.round(Number(input.amount) * 100) / 100;
+      if (!(amount > 0 && amount < 1e10)) return fail("validation_error", "Enter your counter-offer.", 400);
+      if ((await prisma.idListing.updateMany({ where, data: { counterAmount: amount, dealBuyerContact: contact } })).count !== 1) return changed;
+      await tell("The organization made a counter-offer");
+      return { data: { id } };
+    }
+    if (input.action !== "accept") return fail("invalid_action", "Unknown action.", 400);
+    price = l.fixedPrice;
+  } else {
+    if (input.action !== "accept" || !price || !contact) return fail("not_allowed", "There is no counter-offer to accept.");
+    if (num(price) !== Number(input.amount)) return changed;
+    const blocked = await buyerEligibility(userId, now);
+    if (blocked) return blocked;
+  }
+  const claimed = await prisma.idListing.updateMany({
+    where,
+    data: { status: "reserved", dealBuyerId: parties.orgUserId, dealAmount: price, dealBuyerContact: contact, dealOfferedAt: now, dealAcceptedAt: now, dealExpiresAt: hoursFrom(now, DEAL_HOURS) },
+  });
+  if (claimed.count !== 1) return changed;
+  await tell("Price agreed: see the contact and hand-over steps");
+  return { data: { id } };
+}
+
+/** Player offers still waiting on this organization (or on the player's answer to its counter). */
+export async function listOffersToMe(userId: string) {
+  const org = await prisma.organizerProfile.findUnique({ where: { userId }, select: { id: true } });
+  if (!org) return [];
+  return prisma.idListing.findMany({ where: { organizerId: org.id, saleType: "offer", status: "negotiating" }, orderBy: { createdAt: "desc" }, take: 100, select: { id: true, title: true, fixedPrice: true, currency: true } });
 }

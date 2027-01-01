@@ -61,7 +61,7 @@ export default function Listing() {
     <main className="max-w-5xl mx-auto px-4 py-8 font-sans text-bk-body grid gap-6 md:grid-cols-[1fr_340px]">
       <section>
         <h1 className="text-2xl font-bold text-bk-heading">{v.title}</h1>
-        <p className="text-[13px] text-bk-muted">{v.game?.name}, sold by {v.sellerName}</p>
+        <p className="text-[13px] text-bk-muted">{v.game?.name}, {v.offer ? `offered by ${v.sellerName} to ${v.offer.organization}` : `sold by ${v.sellerName}`}</p>
         <div className="grid gap-2 my-4">
           {v.media.map((m) => m.kind === "video"
             ? <video key={m.url} src={m.url} controls preload="metadata" className="w-full" />
@@ -106,6 +106,27 @@ export default function Listing() {
           )}
         </div>
 
+        {v.offer && v.status === "negotiating" && (
+          <div className={panel}>
+            {v.offer.counter != null && <p>Counter-offer: <b className="font-mono">{money(v.offer.counter)}</b></p>}
+            {v.offer.isBuyer ? (
+              <>
+                <p className="text-[12px] text-bk-muted">If you buy, you pay a {v.offer.feePercent}% platform fee (minimum {v.offer.feeMin} USD).</p>
+                {contactBox}
+                <label className={label} htmlFor="counter">Counter-offer (optional)</label>
+                <input id="counter" type="number" step="0.01" min="0.01" className={input} value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <div className="flex flex-wrap gap-2 mt-3">
+                  <button className={primary} disabled={busy || contact.trim().length < 5} onClick={() => confirm(`Buy at ${money(v.offer!.asking)}?`) && send("/offer", { action: "accept", contact })}>Accept {money(v.offer.asking)}</button>
+                  <button className={ghost} disabled={busy || !amount || contact.trim().length < 5} onClick={() => send("/offer", { action: "counter", amount, contact })}>Send counter-offer</button>
+                  <button className={ghost} disabled={busy} onClick={() => confirm("Turn this offer down?") && send("/offer", { action: "reject" })}>Reject</button>
+                </div>
+              </>
+            ) : v.offer.counter != null ? (
+              <button className={`${primary} mt-3`} disabled={busy} onClick={() => confirm(`Sell at ${money(v.offer!.counter!)}?`) && send("/offer", { action: "accept", amount: v.offer!.counter })}>Accept counter-offer</button>
+            ) : <p className="text-[13px]">Waiting for {v.offer.organization} to answer.</p>}
+          </div>
+        )}
+
         {me.isDealBuyer && inDeal && (
           <div className={panel}>
             {me.needsAnswer ? (
@@ -131,7 +152,7 @@ export default function Listing() {
         {seller && (
           <div className={panel}>
             {seller.reviewNote && <p className="mb-2">Review note: {seller.reviewNote}</p>}
-            <p className="text-[12px] text-bk-muted">Fee: {seller.feePercent}%{seller.fee ? `, currently ${money(seller.fee)}` : ""}</p>
+            {!v.offer && <p className="text-[12px] text-bk-muted">Fee: {seller.feePercent}%{seller.fee ? `, currently ${money(seller.fee)}` : ""}</p>}
             {inDeal && seller.deal && (
               <>
                 <p className="mt-2">{accepted ? "Buyer accepted" : "Waiting for the bidder"} at {money(seller.deal.amount!)}. Contact: <b className="font-mono select-all">{seller.deal.buyerContact}</b></p>
@@ -153,7 +174,7 @@ export default function Listing() {
                 {seller.bids.map((b, i) => <li key={i} className="flex justify-between gap-2"><span>{b.bidder}</span><span className="font-mono">{money(b.amount)}</span></li>)}
               </ul>
             )}
-            {["active", "pending_review"].includes(v.status) && !(a && a.bidCount > 0) && (
+            {["active", "pending_review", "negotiating"].includes(v.status) && !(a && a.bidCount > 0) && (
               <button className={`${ghost} mt-3`} disabled={busy} onClick={() => confirm("Cancel this listing?") && send("", undefined, "DELETE")}>Cancel listing</button>
             )}
           </div>

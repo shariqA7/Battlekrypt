@@ -21,6 +21,7 @@ export default async function Marketplace({ searchParams }: { searchParams: Prom
           <Link key={t} href={`/marketplace?${new URLSearchParams({ ...(v && { type: v }), ...(game && { game }) })}`} className={(saleType ?? "") === v ? primary : ghost}>{t}</Link>
         ))}
         <Link href="/marketplace/sell" className={`${ghost} sm:ml-auto`}>Sell an account</Link>
+        <Link href="/marketplace/offer" className={ghost}>Sell to an organization</Link>
         <Link href="/marketplace/mine" className={ghost}>My sales and bids</Link>
       </nav>
       {games.length > 1 && (

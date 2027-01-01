@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { listMyBids, listMyListings, listMyPurchases } from "@/lib/services/id-market";
+import { listMyBids, listMyListings, listMyPurchases, listOffersToMe } from "@/lib/services/id-market";
 import { formatMoney } from "@/lib/money";
 import { STATUS, panel } from "@/components/marketplace/ui";
 
@@ -9,7 +9,7 @@ export default async function Mine() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?redirectTo=/marketplace/mine");
-  const [listings, bids, buys] = await Promise.all([listMyListings(user.id), listMyBids(user.id), listMyPurchases(user.id)]);
+  const [listings, bids, buys, offers] = await Promise.all([listMyListings(user.id), listMyBids(user.id), listMyPurchases(user.id), listOffersToMe(user.id)]);
   const row = (id: string, title: string, detail: string, extra?: React.ReactNode) => (
     <li key={id} className={panel}>
       <Link href={`/marketplace/${id}`} className="font-bold text-bk-heading underline">{title}</Link>
@@ -30,6 +30,11 @@ export default async function Mine() {
         </ul>
       )}
       <h2 className="font-bold text-bk-heading mt-6 mb-2">Buying</h2>
+      {offers.length > 0 && (
+        <ul className="space-y-2 mb-4">
+          {offers.map((o) => row(o.id, o.title, `Offered to you by a player, asking ${formatMoney(Number(o.fixedPrice), o.currency)}`))}
+        </ul>
+      )}
       {buys.length > 0 && (
         <ul className="space-y-2 mb-4">
           {buys.map((p) => row(p.id, p.title, `${STATUS[p.status] ?? p.status}, ${formatMoney(Number(p.dealAmount), p.currency)}`))}
